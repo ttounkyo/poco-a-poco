@@ -1,0 +1,262 @@
+// Motor de la colección «Poco a poco»: hojas tranquilas, en blanco y negro, con el mismo marco siempre.
+// Un cuaderno es una lista de hojas { type, t, move, you, ...lo que pida ese tipo } y se monta con build().
+// Necesita trazos.js (letras y cifras) y poco-a-poco.css.
+const INK = "#26283b", GREY = "#9aa0b4", GREEN = "#3fa66b", SOFT = "#eff0f4";
+const $ = id => document.getElementById(id);
+
+// ---------- Dibujos ----------
+// De línea y sin relleno, para que se puedan colorear. Todos en una caja de 100 × 100.
+const ICONS = {
+  sol: `<circle cx="50" cy="50" r="20"/><path d="M79 50H91M70.5 70.5L79 79M50 79V91M29.5 70.5L21 79M21 50H9M29.5 29.5L21 21M50 21V9M70.5 29.5L79 21"/>`,
+  luna: `<path d="M60 15A36 36 0 1 0 85 60A28 28 0 0 1 60 15Z"/>`,
+  medialuna: `<path d="M40 14A36 36 0 0 1 40 86Z"/>`,
+  lunallena: `<circle cx="50" cy="50" r="36"/><circle cx="37" cy="40" r="8"/><circle cx="62" cy="60" r="10"/><circle cx="60" cy="31" r="4.5"/>`,
+  estrella: `<polygon points="50,11 60,39.2 89.9,40 66.2,58.2 74.7,87 50,70 25.3,87 33.8,58.2 10.1,40 40,39.2"/>`,
+  nube: `<path d="M24 72H74A17 17 0 0 0 76 38A23 23 0 0 0 34 34A19 19 0 0 0 24 72Z"/>`,
+  tierra: `<circle cx="50" cy="50" r="36"/><path d="M17 36C26 34 30 42 38 40C46 38 42 28 50 24C54 22 56 16 54 14.3M85 42C78 44 74 40 68 44C62 48 66 56 72 58C78 60 80 66 82 66.5M34 82C40 76 52 78 60 74C64 72 68 76 70 79.9"/>`,
+  saturno: `<g transform="rotate(-18 50 50)"><ellipse cx="50" cy="50" rx="45" ry="12"/><circle cx="50" cy="50" r="25" fill="#fff"/><path d="M5 50A45 12 0 0 0 95 50"/></g>`,
+  jupiter: `<circle cx="50" cy="50" r="36"/><path d="M18 36C36 42 64 42 82 36M14 52C36 58 64 58 86 52"/><ellipse cx="60" cy="67" rx="9" ry="4.5"/>`,
+  cohete: `<path d="M50 8C36 22 32 46 34 70H66C68 46 64 22 50 8ZM34 54L20 78H34.5M66 54L80 78H65.5M42 70C40 82 50 84 50 94C50 84 60 82 58 70"/><circle cx="50" cy="38" r="7"/>`,
+  astronauta: `<circle cx="50" cy="36" r="25"/><path d="M38 27H62A7 7 0 0 1 69 34V38A10 10 0 0 1 59 48H41A10 10 0 0 1 31 38V34A7 7 0 0 1 38 27ZM26 94V81A16 16 0 0 1 42 65V59.7M58 59.7V65A16 16 0 0 1 74 81V94M43 76H57V87H43Z"/>`,
+  cometa: `<polygon points="68,14 72.4,25.9 85.1,26.4 75.1,34.3 78.6,46.6 68,39.5 57.4,46.6 60.9,34.3 50.9,26.4 63.6,25.9"/><path d="M52 48L18 82M60 54L34 86M46 40L16 62"/>`,
+  ovni: `<path d="M34 46A16 18 0 0 1 66 46"/><ellipse cx="50" cy="56" rx="40" ry="12"/><circle cx="30" cy="57" r="3"/><circle cx="50" cy="60" r="3"/><circle cx="70" cy="57" r="3"/>`,
+  flor: `<circle cx="50" cy="36" r="9"/><circle cx="68" cy="36" r="9"/><circle cx="59" cy="51.6" r="9"/><circle cx="41" cy="51.6" r="9"/><circle cx="32" cy="36" r="9"/><circle cx="41" cy="20.4" r="9"/><circle cx="59" cy="20.4" r="9"/><path d="M50 53V94M50 82C60 72 70 76 72 80C64 86 56 86 50 82"/>`,
+  casa: `<path d="M22 50V88H78V50M12 52L50 16L88 52M43 88V66H57V88"/>`,
+  arbol: `<circle cx="50" cy="40" r="26"/><path d="M45 65.5V92M55 65.5V92M36 92H64"/>`,
+  cama: `<path d="M12 78V36M12 62H88V78M88 62V54A8 8 0 0 0 80 46H44V62"/><rect x="18" y="46" width="20" height="12" rx="4"/>`,
+  // Iconos del título: qué se hace en la hoja
+  lapiz: `<path d="M18 82L24 62L66 20L80 34L38 76ZM24 62L38 76M57 29L71 43"/>`,
+  rodear: `<circle cx="50" cy="50" r="33" stroke-dasharray="10 9"/><circle cx="50" cy="50" r="4" fill="${INK}" stroke="none"/>`,
+  oreja: `<path d="M36 62C22 48 26 18 52 18C76 18 82 44 66 56C58 62 62 76 50 82C42 86 36 80 38 72M44 46C42 36 50 30 57 34C63 38 60 46 54 48"/>`,
+  ojo: `<path d="M10 50C26 26 74 26 90 50C74 74 26 74 10 50Z"/><circle cx="50" cy="50" r="11"/>`
+};
+document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute">${Object.entries(ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 100 100">${v}</symbol>`).join("")}</svg>`);
+
+// ---------- Piezas comunes ----------
+let uid = 0;
+const nid = () => `p${++uid}`;
+const ic = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 100 100"><use href="#i-${name}"/></svg>`;
+// Un dibujo dentro de otro svg; flip lo gira para que mire a la derecha
+const use = (svg, name, x, y, size, flip) => el("use", { href: `#i-${name}`, x, y, width: size, height: size, ...(flip ? { transform: `translate(${2 * x + size} 0) scale(-1 1)` } : {}) }, svg);
+// Letra o cifra en negro, más fina que en los modelos de color, centrada en cx
+const glyph = (svg, k, cx, top, H, w = 8) => drawGlyph(svg, k, cx - widthOf(k, H) / 2, top, H, "plain", INK, { w });
+// Un elemento centrado en (cx, cy): "sol" (dibujo), { i, s } (dibujo a escala), { i, n } (grupo de n dibujos), "L" (letra) o 3 (cifra)
+function put(svg, it, cx, cy, size) {
+  if (typeof it === "object") {
+    if (!it.n) { const s = size * it.s; use(svg, it.i, cx - s / 2, cy - s / 2, s); return; }
+    const per = it.n <= 3 ? it.n : Math.ceil(it.n / 2), rows = Math.ceil(it.n / per), c = size / 3;
+    for (let k = 0; k < it.n; k++) {
+      const r = Math.floor(k / per), inRow = r < rows - 1 ? per : it.n - per * (rows - 1), j = k - r * per;
+      use(svg, it.i, cx + (j - (inRow - 1) / 2) * c - c * .45, cy + (r - (rows - 1) / 2) * c - c * .45, c * .9);
+    }
+  } else if (typeof it === "string" && it.length > 1) use(svg, it, cx - size / 2, cy - size / 2, size);
+  else { const H = size * .85; glyph(svg, it, cx, cy - H / 2, H); }
+}
+// Cuadro con pauta para escribir una letra o una cifra
+function writeBox(svg) {
+  el("rect", { x: .5, y: .5, width: 33, height: 37, rx: 3, fill: "#fff", stroke: GREY, "stroke-width": .5 }, svg);
+  guides(svg, 6, 26, 3, 31, INK);
+}
+// Palabra con un hueco gris donde falta una letra
+function gapWord(svg, w, at, H) {
+  const pad = 4, top = 7, g = wordGap(H);
+  let x = pad;
+  const xs = [...w].map(ch => { const x0 = x; x += widthOf(ch, H) + g; return x0; });
+  const vw = x - g + pad, vh = H + 14;
+  svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`); svg.style.width = vw + "mm"; svg.style.height = vh + "mm";
+  el("rect", { x: xs[at] - 2.5, y: top - 3.5, width: widthOf(w[at], H) + 5, height: H + 7, rx: 2.5, fill: SOFT, stroke: GREY, "stroke-width": .4 }, svg);
+  guides(svg, top, H, 1, vw - 1, INK);
+  [...w].forEach((ch, i) => { if (i !== at) drawGlyph(svg, ch, xs[i], top, H, "plain", INK, { w: 8 }); });
+}
+// Tres filas numeradas, cada una con su tira de dibujo
+const rows3 = (id, n, viewBox, cls = "strip ic") => `<div class="rows3">${Array.from({ length: n }, (_, r) => `<div class="row one"><span class="chip">${r + 1}</span><svg class="${cls}" id="${id}-${r}" viewBox="${viewBox}"></svg></div>`).join("")}</div>`;
+const dash = (svg, x, y1, y2) => el("line", { x1: x, x2: x, y1, y2, stroke: "#c8cbd8", "stroke-width": .35, "stroke-dasharray": "1.5 1.5" }, svg);
+
+// ---------- Tipos de hoja ----------
+// Cada uno devuelve { tool, body, draw }: el icono del título, el HTML del centro de la hoja y lo que se dibuja después.
+const TASKS = {
+  // Unir puntos en orden. pts en milímetros dentro de una caja de 184 × h; c: centro del que se alejan los números;
+  // inv: puntos cuyo número va hacia dentro (el hueco de la luna); lab: { punto: [dx, dy] } para colocar un número a mano;
+  // pre: lo que ya viene dibujado, en línea fina
+  dots(o) {
+    const id = nid();
+    return { tool: "lapiz", body: `<svg id="${id}" class="art" viewBox="0 0 184 ${o.h}">${o.pre ? `<g fill="none" stroke="${INK}" stroke-width=".7">${o.pre}</g>` : ""}</svg>`,
+      draw() {
+        const svg = $(id), [cx, cy] = o.c, H = 8;
+        o.pts.forEach(([x, y], i) => {
+          const d = Math.hypot(x - cx, y - cy) || 1, k = (o.inv || []).includes(i + 1) ? -1 : 1, ux = k * (x - cx) / d, uy = k * (y - cy) / d;
+          const [lx, ly] = (o.lab && o.lab[i + 1]) || [ux * 10.5, uy * 10.5];
+          el("circle", { cx: x, cy: y, r: i ? 1.5 : 2.6, fill: i ? INK : GREEN }, svg);
+          glyph(svg, i + 1, x + lx, y + ly - H / 2, H, 11);
+        });
+      } };
+  },
+  // Tres palabras con su dibujo y un hueco: items [[dibujo, palabra, qué letra falta (0 = la primera)]]
+  missing(o) {
+    const id = nid();
+    return { tool: "lapiz", body: `<div class="rows3">${o.items.map(([i], r) => `<div class="row word"><span class="chip">${r + 1}</span>${ic(i, "pic")}<svg id="${id}-${r}"></svg></div>`).join("")}</div>`,
+      draw() { o.items.forEach(([, w, at = 0], r) => gapWord($(`${id}-${r}`), w, at, o.H || 26)); } };
+  },
+  // Tres caminos para repasar de un dibujo a otro: rows [[desde, hasta, forma]]
+  paths(o) {
+    const id = nid(), D = { recto: "M36 18H130", olas: "M36 18q11.75 -18 23.5 0t23.5 0t23.5 0t23.5 0", picos: "M36 28L51.7 8L67.3 28L83 8L98.7 28L114.3 8L130 28", montes: "M36 28" + "c0 -27 23.5 -27 23.5 0".repeat(4) };
+    return { tool: "lapiz", body: rows3(id, o.rows.length, "0 0 166 36"),
+      draw() { o.rows.forEach(([from, to, kind], r) => { const svg = $(`${id}-${r}`); use(svg, from, 4, 6, 24); tracePath(svg, D[kind], { r: 2.1, tip: 1.4, ac: INK }); use(svg, to, 138, 6, 24); }); } };
+  },
+  // Un dibujo y su palabra: arriba se repasa, abajo se escribe con los puntos de inicio
+  name(o) {
+    const id = nid();
+    return { tool: "lapiz", body: `${ic(o.icon, "big")}<svg id="${id}" class="art" viewBox="0 0 184 94"></svg>`,
+      draw() {
+        const svg = $(id), H = Math.min(28, 164 * 100 / wordWidth(o.word, 100)), x = (184 - wordWidth(o.word, H)) / 2;
+        [8, 56].forEach((top, k) => { guides(svg, top, H, 4, 180, INK); drawWord(svg, o.word, x, top, H, k ? "dot" : "trace", INK, { ac: INK }); });
+      } };
+  },
+  // Contar y escribir: items [[dibujo, cuántos]] (hasta 5 por fila)
+  count(o) {
+    const id = nid();
+    return { tool: "lapiz", body: `<div class="rows3">${o.items.map((_, r) => `<div class="row count"><span class="chip">${r + 1}</span><svg class="strip ic" id="${id}-${r}" viewBox="0 0 126 30"></svg><svg class="wbox" id="${id}-w${r}" viewBox="0 0 34 38"></svg></div>`).join("")}</div>`,
+      draw() { o.items.forEach(([icon, n], r) => { for (let i = 0; i < n; i++) use($(`${id}-${r}`), icon, 2 + i * 24.5, 4, 22); writeBox($(`${id}-w${r}`)); }); } };
+  },
+  // Camino de letras en una cuadrícula de 5 × 6: solo las casillas de path llevan la letra; el resto, letras de others
+  lpath(o) {
+    const id = nid();
+    return { tool: "ojo", body: `<svg id="${id}" class="art ic" viewBox="0 0 184 162"></svg>`,
+      draw() {
+        const svg = $(id), C = 26, x0 = 27, y0 = 3, rand = rng(o.seed), on = new Set(o.path.map(p => p.join()));
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
+          el("rect", { x: x0 + c * C, y: y0 + r * C, width: C, height: C, fill: "none", stroke: GREY, "stroke-width": .4 }, svg);
+          glyph(svg, on.has(`${c},${r}`) ? o.letter : o.others[Math.floor(rand() * o.others.length)], x0 + c * C + C / 2, y0 + r * C + 6, 14, 9);
+        }
+        el("rect", { x: x0, y: y0, width: 5 * C, height: 6 * C, rx: 2, fill: "none", stroke: INK, "stroke-width": .6 }, svg);
+        const r0 = o.path[0][1], r1 = o.path.at(-1)[1];
+        use(svg, o.from, 2, y0 + r0 * C + 3, 20, o.flip);
+        el("circle", { cx: x0 - 3, cy: y0 + r0 * C + C / 2, r: 2.4, fill: GREEN, "stroke-width": 0 }, svg);
+        use(svg, o.to, x0 + 5 * C + 4, y0 + r1 * C + 3, 20);
+      } };
+  },
+  // Colorear según el número. key [[nombre del color, color]]; scene: el dibujo, en milímetros; labels [[número, x, y, alto]]
+  colorkey(o) {
+    const id = nid();
+    return { tool: "lapiz", body: `<div class="key">${o.key.map(([w, c], i) => `<div><svg id="${id}-k${i}" viewBox="0 0 9 14"></svg><i style="background:${c}"></i>${w}</div>`).join("")}</div><svg id="${id}" class="art ic" style="stroke-width:.8" viewBox="0 0 184 ${o.h}">${o.scene}</svg>`,
+      draw() {
+        o.key.forEach((_, i) => glyph($(`${id}-k${i}`), i + 1, 4.5, 1, 12, 11));
+        o.labels.forEach(([k, x, y, H = 9]) => glyph($(id), k, x, y - H / 2, H, 10));
+      } };
+  },
+  // Tres filas de cinco elementos para rodear: el diferente, el más grande, una letra…
+  rows5(o) {
+    const id = nid();
+    return { tool: "rodear", body: rows3(id, o.rows.length, "0 0 160 32"),
+      draw() { o.rows.forEach((row, r) => row.forEach((it, i) => put($(`${id}-${r}`), it, 16 + i * 32, 16, typeof it === "object" ? 30 : 26))); } };
+  },
+  // Seis dibujos grandes; las tres órdenes las lee el adulto en la guía
+  listen(o) { return { tool: "oreja", body: `<div class="six">${o.icons.map(i => ic(i)).join("")}</div>` }; },
+  // Laberinto de pasillos anchos, distinto según seed. Se entra por arriba a la izquierda y se sale por abajo a la derecha.
+  maze(o) {
+    const id = nid(), { cols, rows } = o, C = Math.min(26, 140 / cols), w = cols * C, h = rows * C, x0 = (184 - w) / 2, y0 = 4;
+    return { tool: "lapiz", body: `<svg id="${id}" class="art ic" viewBox="0 0 184 ${h + 8}"></svg>`,
+      draw() {
+        const svg = $(id), rand = rng(o.seed), grid = () => Array.from({ length: rows }, () => Array(cols).fill(false));
+        const seen = grid(), openE = grid(), openS = grid(), stack = [[0, 0]];
+        seen[0][0] = true;
+        while (stack.length) { // se va abriendo camino a casillas sin visitar: todas quedan unidas y hay una sola solución
+          const [c, r] = stack[stack.length - 1];
+          const nb = [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !seen[b][a]);
+          if (!nb.length) { stack.pop(); continue; }
+          const [a, b] = nb[Math.floor(rand() * nb.length)];
+          if (a !== c) openE[r][Math.min(a, c)] = true; else openS[Math.min(b, r)][c] = true;
+          seen[b][a] = true; stack.push([a, b]);
+        }
+        let d = `M${x0} ${y0}H${x0 + w}V${y0 + h - C}M${x0 + w} ${y0 + h}H${x0}V${y0 + C}`;
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          if (c < cols - 1 && !openE[r][c]) d += `M${x0 + (c + 1) * C} ${y0 + r * C}v${C}`;
+          if (r < rows - 1 && !openS[r][c]) d += `M${x0 + c * C} ${y0 + (r + 1) * C}h${C}`;
+        }
+        el("path", { d, fill: "none", stroke: INK, "stroke-width": 1 }, svg);
+        use(svg, o.from, x0 - 22, y0 + (C - 18) / 2, 18, o.flip);
+        el("circle", { cx: x0, cy: y0 + C / 2, r: 2.4, fill: GREEN, "stroke-width": 0 }, svg);
+        use(svg, o.to, x0 + w + 4, y0 + h - C + (C - 18) / 2, 18);
+      } };
+  },
+  // Series: rows [[cinco dibujos, dos opciones]]. El niño rodea la opción que toca en el cuadro
+  series(o) {
+    const id = nid();
+    return { tool: "rodear", body: rows3(id, o.rows.length, "0 0 166 30"),
+      draw() { o.rows.forEach(([seq, opts], r) => {
+        const svg = $(`${id}-${r}`);
+        seq.forEach((it, i) => use(svg, it, 2 + i * 19.5, 6, 18));
+        el("rect", { x: 101, y: 5, width: 20, height: 20, rx: 3, fill: "none", stroke: INK, "stroke-width": .5, "stroke-dasharray": "2 1.6" }, svg);
+        el("text", { x: 111, y: 19.4, "text-anchor": "middle", "font-size": 12, "font-family": "Fredoka, sans-serif", "font-weight": 600, fill: GREY, stroke: "none" }, svg).textContent = "?";
+        dash(svg, 125.5, 3, 27);
+        opts.forEach((it, i) => use(svg, it, 130 + i * 18.5, 6.5, 17));
+      }); } };
+  },
+  // Unir con una raya cada elemento de la izquierda con el suyo de la derecha
+  match(o) {
+    const id = nid();
+    return { tool: "lapiz", body: `<svg id="${id}" class="art ic" viewBox="0 0 184 186"></svg>`,
+      draw() { const svg = $(id); [31, 93, 155].forEach((y, r) => {
+        put(svg, o.left[r], 30, y, 40); put(svg, o.right[r], 154, y, o.right[r].n ? 48 : 40);
+        [62, 122].forEach(x => el("circle", { cx: x, cy: y, r: 1.8, fill: INK, "stroke-width": 0 }, svg));
+      }); } };
+  },
+  // Filas de cinco cuadros con números; null es el cuadro gris donde se escribe el que falta
+  numrow(o) {
+    const id = nid();
+    return { tool: "lapiz", body: rows3(id, o.rows.length, "0 0 160 38", "strip"),
+      draw() { o.rows.forEach((row, r) => row.forEach((k, i) => {
+        const svg = $(`${id}-${r}`), x = 2 + i * 31.6;
+        el("rect", { x, y: 2, width: 28, height: 34, rx: 3, fill: k == null ? SOFT : "#fff", stroke: GREY, "stroke-width": .45 }, svg);
+        if (k == null) guides(svg, 8, 22, x + 2.5, x + 25.5, INK); else glyph(svg, k, x + 14, 8, 22, 9);
+      })); } };
+  },
+  // ¿Dónde hay más? rows [[dibujo, cuántos a la izquierda, cuántos a la derecha]] (hasta 5 por grupo)
+  more(o) {
+    const id = nid();
+    return { tool: "rodear", body: rows3(id, o.rows.length, "0 0 166 36"),
+      draw() { o.rows.forEach(([icon, a, b], r) => [a, b].forEach((n, k) => {
+        const svg = $(`${id}-${r}`), bx = 1 + k * 85;
+        el("rect", { x: bx, y: 2, width: 79, height: 32, rx: 4, fill: "none", stroke: GREY, "stroke-width": .5 }, svg);
+        for (let i = 0; i < n; i++) use(svg, icon, bx + (79 - (n * 14.6 - 1.6)) / 2 + i * 14.6, 11.5, 13);
+      })); } };
+  }
+};
+
+// ---------- Marco de la hoja, guía y montaje ----------
+const frame = (book, s, i) => `
+<section class="page calm">
+  <header class="hd">${ic(s.tool, "tool")}<h1>${s.t}</h1><span class="no">${book.title} · ${i + 1}</span></header>
+  <div class="work">${s.body}</div>
+  <div class="done">
+    <div class="steps"><i>1</i><i>2</i><i>3</i></div>
+    ${ic("estrella", "star")}
+    <div class="move"><small>${s.move === "MANDAS TÚ" ? "Ahora" : "Ahora, los dos"}</small>${s.move}</div>
+  </div>
+</section>`;
+
+const ck = (...opts) => `<span class="ck">${opts.map(o => `<i></i>${o}`).join("")}</span>`;
+const guide = (book, sheets) => `
+<section class="page guide">
+  <header class="gh"><span>Poco a poco · colección del espacio · cuaderno ${book.n}</span><h1>${book.title}</h1></header>
+  <div class="two">
+    <div><h2>Cómo se usa</h2><ul>
+      <li><b>Un rato son dos hojas.</b> Dale una cada vez y deja que elija cuál va primero.</li>
+      <li><b>Lee tú antes la tabla de abajo:</b> dice qué hay que hacer. En su hoja no hay nada escrito para ti.</li>
+      <li><b>Tres casillas:</b> tacha una por cada cosa hecha. Al acabar, colorea la estrella.</li>
+      <li><b>«Ahora, los dos»:</b> hacedlo juntos, tú de ejemplo. Si pone «Mandas tú», él inventa el movimiento y tú obedeces.</li>
+    </ul></div>
+    <div><h2>Para contarle</h2><ul>${book.facts.map(f => `<li>${f}</li>`).join("")}</ul></div>
+  </div>
+  <h2>Qué hay que hacer en cada hoja</h2>
+  <table class="log">
+    <tr><th>Hoja</th><th>Qué hay que hacer</th><th>¿La terminó?</th><th>¿Le gustó?</th></tr>
+    ${sheets.map((s, i) => `${i % 2 ? "" : `<tr class="day"><td colspan="4">Rato ${i / 2 + 1}</td></tr>`}<tr><td>${i + 1}</td><td><b>${s.t}${/[?!]$/.test(s.t) ? "" : "."}</b> ${s.you}</td><td>${ck("sí", "casi", "no")}</td><td>${ck("sí", "regular", "no")}</td></tr>`).join("")}
+  </table>
+</section>`;
+
+function build(book) {
+  const sheets = book.sheets.map(s => ({ ...s, ...TASKS[s.type](s) }));
+  $("book").innerHTML = guide(book, sheets) + sheets.map((s, i) => frame(book, s, i)).join("");
+  sheets.forEach(s => s.draw && s.draw());
+}

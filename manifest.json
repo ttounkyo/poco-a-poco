@@ -1,0 +1,15 @@
+{
+  "name": "Poco a poco",
+  "short_name": "Poco a poco",
+  "description": "Cuadernos tranquilos para aprender con el dedo: una tarea por pantalla.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf6",
+  "theme_color": "#fbfaf6",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

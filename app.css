@@ -1,0 +1,116 @@
+/* App «Poco a poco»: la misma hoja tranquila que en papel, a pantalla completa. */
+:root { --ink: #26283b; --mute: #666b80; --grey: #9aa0b4; --soft: #eff0f4; --line: #dcdfe8; --green: #3fa66b; --paper: #fbfaf6; color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html, body { height: 100%; margin: 0; }
+body { font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; color: var(--ink); background: var(--paper); overflow: hidden; }
+#app { height: 100%; }
+@supports (height: 100dvh) { #app { height: 100dvh; } }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+/* Dibujos de línea, como en los cuadernos */
+.ic { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Pantallas del niño: toda la superficie es para tocar, así que ni se desplaza, ni se amplía, ni selecciona texto */
+.juego { height: 100%; padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Portada del cuaderno: cuatro ratos de dos tareas */
+.inicio { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 16px; }
+.portada { display: flex; align-items: center; gap: 22px; padding-top: 10px; }
+.sello { flex: none; width: clamp(88px, 17vmin, 136px); height: clamp(88px, 17vmin, 136px); }
+.portada small, .move small, .sobre { font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
+.portada h1 { margin: 4px 0 0; font-size: clamp(44px, 9.5vmin, 80px); font-weight: 700; letter-spacing: .03em; line-height: 1; }
+.ratos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; width: min(100%, 600px); align-self: center; }
+.rato { position: relative; display: grid; justify-items: center; gap: 12px; padding: 20px 12px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
+.rato:active { transform: scale(.97); background: var(--soft); }
+/* El punto verde dice dónde se empieza, igual que en las hojas */
+.rato.hoy::before { content: ""; position: absolute; top: -11px; left: -11px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); border: 4px solid var(--paper); }
+.num { width: auto; height: clamp(76px, 15vmin, 124px); }
+.par { display: flex; gap: 8px; }
+.st { width: 34px; height: 34px; stroke-width: 7; }
+.st.ok, .star.ok { fill: var(--ink); }
+.parati { position: relative; padding: 14px 20px 18px; font-size: 14px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
+.parati::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 9px; height: 3px; border-radius: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left center; }
+.parati.held::after { transform: scaleX(1); transition: transform 1s linear; }
+
+/* La tarea: título, lienzo, tres casillas y estrella */
+.hoja { display: grid; grid-template: "hd" auto "work" minmax(0, 1fr) "done" auto / minmax(0, 1fr); gap: 12px; }
+.hd { grid-area: hd; display: flex; align-items: center; gap: 16px; min-height: 68px; }
+.hd h1 { flex: 1; min-width: 0; margin: 0; font-size: clamp(24px, 4.6vmin, 40px); font-weight: 700; letter-spacing: .04em; line-height: 1.1; }
+.oir { flex: none; display: grid; place-items: center; width: 68px; height: 68px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; transition: transform .12s ease-out, background-color .12s ease-out; }
+.oir .ic { width: 40px; height: 40px; stroke-width: 6; }
+.oir:active { transform: scale(.94); background: var(--soft); }
+.salir { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; }
+.salir .ic { width: 26px; height: 26px; stroke: var(--grey); stroke-width: 7; }
+.aro { position: absolute; top: 0; left: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; transform: rotate(-90deg); pointer-events: none; }
+.aro circle { stroke-dasharray: 126; stroke-dashoffset: 126; }
+.held .aro circle { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s linear; }
+.work { grid-area: work; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.orden { grid-row: 1; margin: 0 0 6px; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.lienzo { grid-row: 2; display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; }
+.done { grid-area: done; display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 64px; }
+.steps { display: flex; gap: 12px; }
+.steps i { display: grid; place-items: center; width: 46px; height: 46px; background: #fff; border: 3px solid var(--ink); border-radius: 10px; }
+.steps i.ok::after { content: ""; width: 24px; height: 13px; border: solid var(--ink); border-width: 0 0 5px 5px; transform: translateY(-3px) rotate(-45deg); }
+.star { width: 58px; height: 58px; stroke-width: 5; transition: fill .4s ease-out; }
+
+/* Lo que pasa dentro del lienzo */
+.ficha { --k: 1.08; }
+.ficha.suelta { transition: transform .22s ease-out; }
+.relleno { opacity: 0; transition: opacity .7s ease-out; }
+.relleno.ya { opacity: 1; }
+.no { animation: no .3s ease-out; }
+@keyframes no { 30% { transform: translateX(-2.4px); } 70% { transform: translateX(2.4px); } }
+.late { animation: late .7s ease-in-out; transform-box: fill-box; transform-origin: center; }
+@keyframes late { 50% { transform: scale(var(--k, 1.45)); } }
+
+/* Entre tareas («Ahora, los dos») y al acabar el rato */
+.pausa, .final { display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; }
+.move { display: grid; gap: 12px; max-width: min(100%, 660px); padding: 30px 44px 34px; background: #fff; border: 3px dashed var(--ink); border-radius: 26px; }
+.move strong { font-size: clamp(36px, 8.4vmin, 72px); font-weight: 700; letter-spacing: .02em; line-height: 1.05; }
+.ya, .casa { position: relative; display: grid; place-items: center; width: 116px; height: 116px; background: var(--ink); border-radius: 50%; transition: transform .12s ease-out, opacity .3s ease-out; }
+.ya:disabled { opacity: .25; }
+.ya:active, .casa:active { transform: scale(.95); }
+.ya svg, .casa svg { width: 54px; height: 54px; fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.casa .aro { width: 100%; height: 100%; stroke: #fff; stroke-width: 3; }
+.final h1 { margin: 0; font-size: clamp(34px, 7.4vmin, 62px); font-weight: 700; letter-spacing: .03em; line-height: 1.05; }
+.final .st { width: 64px; height: 64px; stroke-width: 5; }
+
+/* Para quien acompaña: un texto normal, que sí se desplaza y se puede ampliar */
+.guia { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(22px + env(safe-area-inset-top, 0px)) calc(22px + env(safe-area-inset-right, 0px)) calc(44px + env(safe-area-inset-bottom, 0px)) calc(22px + env(safe-area-inset-left, 0px)); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.col { max-width: 44rem; margin: 0 auto; }
+.guia h1 { margin: 18px 0 6px; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; font-size: 36px; line-height: 1.1; }
+.guia h2 { margin: 32px 0 10px; font-size: 20px; line-height: 1.25; }
+.guia p, .guia li { font-size: 17px; line-height: 1.5; }
+.guia p { margin: 0 0 10px; }
+.guia ul { margin: 0; padding-left: 1.25em; }
+.guia li { margin-bottom: 8px; }
+.sobre { margin: 22px 0 0; text-transform: uppercase; }
+.volver, .borrar { min-height: 48px; padding: 10px 18px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-size: 16px; font-weight: 700; }
+.volver:active, .borrar:active { background: var(--soft); }
+.conmuta { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 17px; line-height: 1.4; }
+.conmuta input { flex: none; width: 26px; height: 26px; accent-color: var(--ink); }
+.log { width: 100%; border-collapse: collapse; }
+.log th, .log td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 16px; line-height: 1.45; }
+.log th { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.log .dia td { padding-top: 22px; font-weight: 700; border-bottom-color: var(--ink); }
+.log td:last-child { white-space: nowrap; color: var(--mute); }
+.nota { color: var(--mute); }
+.guia .borrar { margin-top: 18px; }
+
+@media (orientation: landscape) {
+  .ratos { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 960px); }
+  .hoja { grid-template: "hd hd" auto "work done" minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .done { flex-direction: column; min-height: 0; padding-left: 6px; }
+  .steps { flex-direction: column; }
+  .pausa, .final { gap: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  /* Lo que informa se queda: el círculo de mantener pulsado, el «no» y la pista */
+  .held .aro circle { transition-duration: 1.4s !important; }
+  .parati.held::after { transition-duration: 1s !important; }
+  .no { animation-duration: .3s !important; }
+  .late { animation-duration: .7s !important; }
+}
