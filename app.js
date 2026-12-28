@@ -10,18 +10,25 @@ const TODO = "#e6e8ef", NOW = "#cbcfdb", SEEN = "#e3e6ee"; // trazo por hacer, t
 // ---------- Lo que se apunta: se queda en el aparato ----------
 const st = { voz: true, hechas: {} };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* sin permiso para guardar se juega igual */ }
+if (!st.hechas || typeof st.hechas !== "object" || Array.isArray(st.hechas)) st.hechas = {}; // si lo guardado viene dañado, se empieza de cero
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ídem */ } };
 const clave = (c, i) => `${c.id}-${i}`;
 const hecha = (c, i) => st.hechas[clave(c, i)];
 
 // ---------- Voz: la del propio aparato, en español ----------
 const voz = {
-  ok: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window, v: null, u: null, t: 0, mudo: false,
+  ok: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window, v: null, u: null, t: 0, c: 0, mudo: false,
   // Solo valen las voces que hablan desde el propio aparato: las que algunos navegadores de ordenador sintetizan en la red
   // mandarían el texto fuera. mudo: hay voces, pero ninguna así en español (con la lista aún vacía, como al arrancar en iOS, se habla igual).
   pick() {
-    const todas = speechSynthesis.getVoices(), es = todas.filter(v => /^es/i.test(v.lang) && v.localService !== false);
-    this.v = es.find(v => /^es[-_]ES/i.test(v.lang)) || es[0] || null; this.mudo = todas.length > 0 && !this.v;
+    const todas = speechSynthesis.getVoices();
+    // Las voces Eloquence de Apple (Eddy, Flo, Grandma…) suenan a robot y salen las primeras de la lista: no se eligen nunca
+    const robot = v => /eloquence/i.test(v.voiceURI || "") || /^(Eddy|Flo|Grandma|Grandpa|Abuela|Abuelo|Reed|Rocko|Sandy|Shelley)\b/.test(v.name || "");
+    const es = todas.filter(v => /^es/i.test(v.lang) && v.localService !== false && !robot(v));
+    // En un iPad la lista de Safari puede no traer la voz española del aparato: sin elegir voz, solo con el idioma, habla la del sistema
+    const apple = todas.some(v => /^com\.apple\./i.test(v.voiceURI || ""));
+    this.v = es.find(v => /^es[-_]ES/i.test(v.lang)) || (apple ? null : es[0]) || null;
+    this.mudo = todas.length > 0 && !this.v && !apple;
   },
   habla() { return this.ok && st.voz && !this.mudo; },
   say(t) {
@@ -31,12 +38,13 @@ const voz = {
       const u = this.u = new SpeechSynthesisUtterance(t.toLowerCase()); // en minúsculas, para que no deletree las mayúsculas
       u.lang = this.v ? this.v.lang : "es-ES"; if (this.v) u.voice = this.v; u.rate = .9;
       clearTimeout(this.t);
-      // Si estaba hablando se corta y se espera un instante: Safari se traga lo que llega pegado a un cancel()
-      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); this.t = setTimeout(() => speechSynthesis.speak(this.u), 90); }
-      else speechSynthesis.speak(u);
+      // Si estaba hablando se corta, y lo que llega pegado a un cancel() espera un instante: Safari se lo traga
+      const now = Date.now();
+      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); this.c = now; }
+      if (now - this.c < 100) this.t = setTimeout(() => speechSynthesis.speak(this.u), 100); else speechSynthesis.speak(u);
     } catch (e) { /* sin voz, el título dice qué hay que hacer */ }
   },
-  stop() { clearTimeout(this.t); if (this.ok) try { speechSynthesis.cancel(); } catch (e) { /* nada que parar */ } }
+  stop() { clearTimeout(this.t); if (this.ok) try { speechSynthesis.cancel(); this.c = Date.now(); } catch (e) { /* nada que parar */ } }
 };
 if (voz.ok) { voz.pick(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => voz.pick()); }
 
@@ -59,8 +67,11 @@ const ARO = `<svg class="aro" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20"
 function hold(btn, fn, ms) {
   let id = 0;
   const stop = () => { clearTimeout(id); btn.classList.remove("held"); };
-  btn.addEventListener("pointerdown", e => { e.preventDefault(); stop(); btn.classList.add("held"); id = setTimeout(() => { stop(); fn(); }, ms); });
+  // El reloj es de los que se paran al cambiar de pantalla: un botón que ya no está no puede abrir nada
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); stop(); btn.classList.add("held"); id = later(() => { stop(); fn(); }, ms); });
   ["pointerup", "pointerleave", "pointercancel"].forEach(t => btn.addEventListener(t, stop));
+  // En una pantalla táctil el dedo que se sale del botón no avisa: se mira dónde está
+  btn.addEventListener("pointermove", e => { const r = btn.getBoundingClientRect(); if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) stop(); });
   btn.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
 }
 
@@ -117,27 +128,27 @@ const TAREAS = {
     // El lienzo se ajusta a la figura (y a sus números) para que salga lo más grande posible
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x1 = Math.min(...xs) - 17, y1 = Math.min(...ys) - 17;
     if (s.pre) ctx.view(184, s.h); else ctx.view(Math.max(...xs) + 17 - x1, Math.max(...ys) + 17 - y1, y1, x1);
-    if (s.pre) el("g", { fill: "none", stroke: INK, "stroke-width": .9 }, svg).innerHTML = s.pre;
     const fill = el("polygon", { points: pts.map(p => p.join()).join(" "), fill: s.fill || "#f7df86", stroke: "none", class: "relleno" }, svg);
+    if (s.pre) el("g", { fill: "none", stroke: INK, "stroke-width": .9 }, svg).innerHTML = s.pre; // encima del relleno, para que no lo tape
     const lines = el("g", { stroke: INK, "stroke-width": 1.6, "stroke-linecap": "round" }, svg);
     const rubber = el("line", { stroke: GREY, "stroke-width": 1.2, "stroke-dasharray": "2.6 2.6", "stroke-linecap": "round", visibility: "hidden" }, svg);
-    const marks = pts.map(([x, y], i) => {
+    const labs = [], marks = pts.map(([x, y], i) => {
       const d = Math.hypot(x - cx, y - cy) || 1, k = (s.inv || []).includes(i + 1) ? -1 : 1;
       const [lx, ly] = (s.lab && s.lab[i + 1]) || [k * (x - cx) / d * 11, k * (y - cy) / d * 11];
-      glyph(svg, i + 1, x + lx, y + ly - 4, 8, 11);
+      labs[i] = [x + lx, y + ly]; glyph(svg, i + 1, x + lx, y + ly - 4, 8, 11);
       return el("circle", { cx: x, cy: y, r: i ? 2.1 : 3.4, fill: i ? INK : GREEN, stroke: "none", "data-dot": i + 1 }, svg);
     });
     let k = 0; // a cuántos puntos se ha llegado
     const hit = p => {
       const t = pts[k % n];
-      if (dist(p, t) > ctx.tol()) return false;
+      if (Math.min(dist(p, t), dist(p, labs[k % n])) > ctx.tol()) return false; // tocar el número vale como tocar su punto
       if (k) { const a = pts[k - 1]; el("line", { x1: a[0], y1: a[1], x2: t[0], y2: t[1] }, lines); }
       k++;
       // Al llegar al último número falta cerrar la figura: se dice y se señala, porque la frase del principio ya no se oye
       if (k <= n) ctx.say(k === n && !s.open ? `${NUM[k] || k}. Y vuelve al punto verde.` : NUM[k] || String(k));
       if (k === n && !s.open) ctx.pulse(marks[0]);
       ctx.progress(k, total);
-      if (k === total) { vis(rubber, false); if (!s.open) fill.classList.add("ya"); ctx.done(); }
+      if (k === total) { vis(rubber, false); if (!s.open) fill.classList.add("lleno"); ctx.done(); }
       return true;
     };
     const band = p => {
@@ -160,7 +171,7 @@ const TAREAS = {
     const { svg } = ctx, n = s.items.length, pool = [...new Set(s.items.map(([, w, at = 0]) => w[at]))];
     for (const ch of "AEOLMT") if (pool.length < 3 && !pool.includes(ch)) pool.push(ch);
     ctx.view(184, 176);
-    let r = 0;
+    let r = 0, prev = -1;
     const step = () => {
       clear(svg);
       const [icon, w, at = 0] = s.items[r], H = 30, top = 70, g = wordGap(H), ok = w[at];
@@ -171,6 +182,8 @@ const TAREAS = {
       const hueco = el("rect", { x: gap.x, y: gap.y, width: gap.w, height: gap.h, rx: 3.5, fill: SOFT, stroke: GREY, "stroke-width": .7, "stroke-dasharray": "2.6 2.2" }, svg);
       [...w].forEach((ch, i) => { if (i !== at) drawGlyph(svg, ch, xs[i], top, H, "plain", INK, { w: 9 }); });
       const ks = shuffle([ok, ...pool.filter(k => k !== ok).slice(0, 2)], rng(31 + r * 7 + (s.seed || 0)));
+      // La letra que toca no cae dos veces seguidas en el mismo sitio: repetir el toque no resuelve el paso siguiente
+      { const i = ks.indexOf(ok); if (i === prev) { const j = (i + 1) % ks.length; [ks[i], ks[j]] = [ks[j], ks[i]]; } prev = ks.indexOf(ok); }
       const tw = 44, th = 48, gx = 16, x0 = (184 - 3 * tw - 2 * gx) / 2, tiles = ks.map((k, i) => tile(svg, k, x0 + i * (tw + gx), 122, tw, th));
       let drag = null, busy = false;
       const off = (t, dx, dy, soft) => { t.g.classList.toggle("suelta", !!soft); t.g.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ""; };
@@ -188,12 +201,12 @@ const TAREAS = {
         move: p => { if (!drag) return; const dx = p[0] - drag.p0[0], dy = p[1] - drag.p0[1]; if (Math.hypot(dx, dy) > 4) drag.far = true; if (drag.far) off(drag.t, dx, dy); },
         up: p => {
           if (!drag) return;
-          const { t, p0 } = drag; drag = null;
+          const { t, p0, far } = drag; drag = null;
           // Si el dedo acaba cerca de donde empezó, ha sido un toque aunque resbale un poco; si no, cuenta dónde suelta la ficha
           const tap = dist(p, p0) < t.w / 3, c = [t.x + t.w / 2 + p[0] - p0[0], t.y + t.h / 2 + p[1] - p0[1]];
           const over = tap || (Math.abs(c[0] - gap.x - gap.w / 2) < gap.w / 2 + 16 && Math.abs(c[1] - gap.y - gap.h / 2) < gap.h / 2 + 16);
           if (over && t.k === ok) return right(t);
-          off(t, 0, 0, true); if (over) later(() => ctx.no(t.g), tap ? 0 : 230); // una letra que no es vuelve a su sitio y dice que no
+          off(t, 0, 0, true); if (over) later(() => ctx.no(t.g), far ? 230 : 0); // una letra que no es vuelve a su sitio y dice que no
         },
         cancel: () => { if (drag) { off(drag.t, 0, 0, true); drag = null; } }
       };
@@ -221,8 +234,9 @@ const TAREAS = {
   // Escribir una palabra letra a letra: arriba el modelo, en grande la letra que toca, trazo a trazo y en su orden
   name(ctx, s) {
     const { svg } = ctx, letters = [...s.word], n = letters.length;
-    ctx.view(184, 178);
     const Hm = Math.min(22, 118 * 100 / wordWidth(s.word, 100)), mx = (184 - 34 - wordWidth(s.word, Hm)) / 2;
+    const up = Math.max(...letters.map(ch => GLYPHS[ch].top || 0)) * Hm / 100; // sitio por arriba para la tilde de Á o la rayita de Ñ
+    ctx.view(184, 178 + up, -up);
     let li = 0;
     const step = () => {
       clear(svg);
@@ -253,7 +267,7 @@ const TAREAS = {
   // Contar: se toca cada dibujo (se va numerando) y después el número. items [[dibujo, cuántos]]
   count(ctx, s) {
     const { svg } = ctx, n = s.items.length;
-    let r = 0;
+    let r = 0, prev = -1;
     const step = () => {
       clear(svg);
       const [icon, q] = s.items[r], per = q <= 5 ? q : Math.ceil(q / 2), rows = Math.ceil(q / per), size = Math.min(34, 176 / per);
@@ -263,10 +277,13 @@ const TAREAS = {
         const row = Math.floor(i / per), inRow = row < rows - 1 ? per : q - per * (rows - 1), j = i - row * per;
         const t = { x: (184 - inRow * size) / 2 + j * size, y: 6 + row * (size + 14), w: size, h: size, n: 0 };
         t.bg = el("circle", { cx: t.x + size / 2, cy: t.y + size / 2, r: size * .48, fill: SEEN, stroke: "none", visibility: "hidden" }, svg);
-        t.u = use(svg, icon, t.x + size * .07, t.y + size * .07, size * .86); t.u.style.setProperty("--k", 1.15);
+        // El pulso de la pista va en un <g>: en Safari un <use> con x e y no crece sobre su centro, se desliza
+        t.u = el("g", { style: "--k:1.15" }, svg); use(t.u, icon, t.x + size * .07, t.y + size * .07, size * .86);
         return t;
       });
-      const lo = Math.max(1, Math.min(8, q - 1)), tiles = shuffle([lo, lo + 1, lo + 2], rng(17 + r * 5 + q)).map((k, i) => tile(svg, k, x0 + i * (tw + gx), ty, tw, th));
+      const lo = Math.max(1, Math.min(8, q - 1)), ns = shuffle([lo, lo + 1, lo + 2], rng(17 + r * 5 + q));
+      { const i = ns.indexOf(q); if (i === prev) { const j = (i + 1) % ns.length; [ns[i], ns[j]] = [ns[j], ns[i]]; } prev = ns.indexOf(q); } // el número que toca cambia de sitio de un paso a otro
+      const tiles = ns.map((k, i) => tile(svg, k, x0 + i * (tw + gx), ty, tw, th));
       let c = 0, busy = false;
       ctx.on = { down: p => {
         if (busy) return;
@@ -344,20 +361,20 @@ const TAREAS = {
     const parts = s.parts.map(([k, shape, lx, ly, lH = 9]) => {
       const g = el("g", { fill: "#fff", stroke: INK, "stroke-width": .9, "data-part": k }, svg); g.innerHTML = shape;
       const lab = el("g", { "pointer-events": "none" }, svg); glyph(lab, k, lx, ly - lH / 2, lH, 10);
-      return { k, g, shape: g.firstElementChild, lab, done: false };
+      return { k, g, lab, done: false };
     });
-    const under = (p, e) => { // la forma que hay bajo el dedo, empezando por la de encima
-      const q = svg.createSVGPoint(); q.x = p[0]; q.y = p[1];
+    // La parte que hay bajo el dedo, empezando por la de encima. Una parte puede ser varias formas o llevar su propio giro:
+    // cada forma se prueba en sus propias coordenadas.
+    const under = e => {
       const list = [...parts].reverse();
-      if (list[0].shape.isPointInFill) return list.find(t => t.shape.isPointInFill(q));
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      return list.find(t => t.shape === hit);
+      if (!SVGGeometryElement.prototype.isPointInFill) { const hit = document.elementFromPoint(e.clientX, e.clientY); return list.find(t => t.g.contains(hit)); }
+      return list.find(t => [...t.g.querySelectorAll("path,circle,ellipse,rect,polygon")].some(n => { const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return n.isPointInFill(q.matrixTransform(n.getScreenCTM().inverse())); }));
     };
     let cur = 0;
     ctx.on = { down: (p, e) => {
       const w = sw.find(w => inBox(p, w));
       if (w) { cur = w.k; sw.forEach(o => vis(o.ring, o === w)); return; }
-      const part = under(p, e);
+      const part = under(e);
       if (!part || part.done) return;
       if (!cur) return ctx.pulse(pal);
       if (cur !== part.k) return ctx.no(part.g);
@@ -430,7 +447,7 @@ function tarea(c, i, next) {
     <div class="done"><div class="steps"><i></i><i></i><i></i></div>${ic("estrella", "star")}</div>
   </main>`);
   const svg = $("lienzo"), boxes = app.querySelectorAll(".steps i"), t0 = Date.now();
-  let over = false, active = null, engaged = false, anchor = [0, 0], downAt = 0, movedAt = -1e9, penAt = -1e9, hint = null, idleId = 0;
+  let over = false, active = null, engaged = false, anchor = [0, 0], downAt = 0, movedAt = -1e9, penAt = -1e9, penOn = false, hint = null, idleId = 0;
   const arm = () => { clearTimeout(idleId); if (hint && !over) idleId = later(() => { if (!over && hint) hint(); arm(); }, 7000); };
   const ctx = {
     svg, on: {}, first: "", repeat: s.say, touch: arm,
@@ -453,24 +470,25 @@ function tarea(c, i, next) {
       if (over) return;
       over = true; ctx.on = {};
       boxes.forEach(x => x.classList.add("ok")); app.querySelector(".star").classList.add("ok");
-      const h = hecha(c, i) || { n: 0 };
-      st.hechas[clave(c, i)] = { n: h.n + 1, ult: new Date().toISOString().slice(0, 10), seg: Math.round((Date.now() - t0) / 1000) }; save();
+      const h = hecha(c, i) || { n: 0 }, d = new Date();
+      const ult = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); // el día de aquí, no el de Greenwich
+      st.hechas[clave(c, i)] = { n: h.n + 1, ult, seg: Math.round((Date.now() - t0) / 1000) }; save();
       later(next, 1500);
     }
   };
   // Manda un solo contacto cada vez, pero uno que está quieto y sin nada cogido (la palma apoyada, el pulgar que sujeta el iPad,
-  // el dedo de quien señala) no bloquea: el siguiente que llega le quita el sitio. No lo pierde el dedo que está arrastrando ni,
-  // durante un momento, el que acaba de coger algo (`down` devuelve true). El lápiz táctil gana siempre a la mano.
+  // el dedo de quien señala) no bloquea: el siguiente que llega le quita el sitio. No lo pierde el dedo que está arrastrando,
+  // ni el que ha cogido algo (`down` devuelve true) mientras lo lleva, aunque se pare un par de segundos. El lápiz táctil gana siempre a la mano.
   svg.addEventListener("pointerdown", e => {
     const pen = e.pointerType === "pen", now = e.timeStamp;
     if (pen) penAt = now; else if (e.pointerType === "touch" && now - penAt < 800) return;
-    if (over) return;
+    if (over || Date.now() - t0 < 500) return; // medio segundo de gracia: el toque que abrió la tarea no contesta nada dentro
     if (active !== null) {
-      if (!pen && (now - movedAt < 300 || (engaged && now - downAt < 1200))) return;
+      if (!pen && (penOn || now - movedAt < 300 || (engaged && (now - downAt < 1200 || now - movedAt < 2500)))) return;
       if (ctx.on.cancel) ctx.on.cancel(); // lo que sujetaba el contacto quieto se suelta sin contar
       try { svg.releasePointerCapture(active); } catch (err) { /* ya no estaba */ }
     }
-    active = e.pointerId; downAt = now; movedAt = -1e9; anchor = [e.clientX, e.clientY];
+    active = e.pointerId; penOn = pen; downAt = now; movedAt = -1e9; anchor = [e.clientX, e.clientY];
     try { svg.setPointerCapture(e.pointerId); } catch (err) { /* puntero sin captura: sigue funcionando dentro del lienzo */ }
     arm(); engaged = !!(ctx.on.down && ctx.on.down(ctx.pt(e), e));
   });
@@ -521,6 +539,11 @@ function fin(c, n) {
 function guia(c) {
   voz.stop();
   const guardada = !!(navigator.serviceWorker && navigator.serviceWorker.controller); // ¿la sirve ya la copia guardada?
+  // ¿Abierta desde su icono? En una pestaña de Safari lo guardado se borra solo si pasa una semana sin abrirla
+  const icono = navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  const sinRed = icono
+    ? (guardada ? "ya está guardada en este aparato y abre sin conexión." : "todavía no está guardada. Déjala abierta un momento con wifi y vuelve a mirar aquí.")
+    : "añádela a la pantalla de inicio (Compartir › Añadir a pantalla de inicio), ábrela una vez desde su icono con wifi y usadla siempre desde ahí. En una pestaña de Safari, lo apuntado y la copia sin conexión se borran si pasa una semana sin abrirla, y lo hecho en Safari no pasa al icono.";
   const fecha = d => new Date(`${d}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   const tiempo = t => t < 60 ? `${t} s` : `${Math.floor(t / 60)} min ${t % 60} s`;
   const fila = (s, i) => { const h = hecha(c, i); return `${i % 2 ? "" : `<tr class="dia"><td colspan="3">Rato ${i / 2 + 1}</td></tr>`}<tr><td>${i + 1}</td><td><b>${s.t}${/[?!]$/.test(s.t) ? "" : "."}</b> ${s.you}</td><td>${h ? `Hecha${h.n > 1 ? ` ${h.n} veces` : ""}<br>${fecha(h.ult)} · ${tiempo(h.seg)}` : "Sin hacer"}</td></tr>`; };
@@ -537,7 +560,7 @@ function guia(c) {
       <li><b>«Ahora, los dos»:</b> dejad el iPad en la mesa y hacedlo juntos, tú de ejemplo. Si pone «Mandas tú», él inventa el movimiento y tú obedeces.</li>
       <li><b>Las casitas se mantienen pulsadas</b> hasta que se cierra el círculo: la de arriba, para salir de una tarea, y la del final, para volver a la portada. Así no sale ni empieza otro rato él solo.</li>
       <li><b>Para que no se salga de la app:</b> activa Acceso guiado en Ajustes › Accesibilidad y ponle un código. Con la app abierta, pulsa tres veces seguidas el botón superior (o el de inicio) y toca Iniciar. Para salir, pulsa otras tres veces, escribe el código y toca Terminar.</li>
-      <li><b>Sin internet:</b> ${guardada ? "ya está guardada en este aparato y abre sin conexión." : "todavía no está guardada en este aparato. Añádela a la pantalla de inicio (Compartir › Añadir a pantalla de inicio) y ábrela una vez desde su icono con wifi."}</li>
+      <li><b>Sin internet:</b> ${sinRed}</li>
       <li><b>El dedo no sustituye al lápiz.</b> Las hojas de papel siguen haciendo falta para la fuerza de la mano. Aquí, si tenéis un lápiz táctil, probad también con él.</li>
     </ul>
     ${voz.ok && !voz.mudo ? `<label class="conmuta"><input type="checkbox" id="voz"${st.voz ? " checked" : ""}> Que la app diga en voz alta qué hay que hacer</label>` : `<p class="nota">Este navegador no tiene voz: léele tú el título de cada tarea.</p>`}
@@ -570,9 +593,9 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw\b
   const sw = navigator.serviceWorker;
   let servida = !!sw.controller; // ¿esta página ya venía de una versión guardada?
   sw.addEventListener("controllerchange", () => { if (!servida) { servida = true; return; } nueva = true; alDia(); });
-  sw.register("sw.js").then(reg => {
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { reg.update().catch(() => {}); alDia(); } });
-  }).catch(() => {});
+  sw.register("sw.js").catch(() => {});
+  // register() devuelve el registro que haya (o lo crea, si la primera instalación falló) y update() pregunta por la versión nueva
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { sw.register("sw.js").then(reg => reg.update()).catch(() => {}); alDia(); } });
 }
 home();
 })();

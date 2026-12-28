@@ -59,7 +59,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .ficha { --k: 1.08; }
 .ficha.suelta { transition: transform .22s ease-out; }
 .relleno { opacity: 0; transition: opacity .7s ease-out; }
-.relleno.ya { opacity: 1; }
+.relleno.lleno { opacity: 1; }
 .no { animation: no .3s ease-out; }
 @keyframes no { 30% { transform: translateX(-2.4px); } 70% { transform: translateX(2.4px); } }
 .late { animation: late .7s ease-in-out; transform-box: fill-box; transform-origin: center; }
@@ -77,8 +77,9 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .final h1 { margin: 0; font-size: clamp(34px, 7.4vmin, 62px); font-weight: 700; letter-spacing: .03em; line-height: 1.05; }
 .final .st { width: 64px; height: 64px; stroke-width: 5; }
 
-/* Para quien acompaña: un texto normal, que sí se desplaza y se puede ampliar */
-.guia { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(22px + env(safe-area-inset-top, 0px)) calc(22px + env(safe-area-inset-right, 0px)) calc(44px + env(safe-area-inset-bottom, 0px)) calc(22px + env(safe-area-inset-left, 0px)); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* Para quien acompaña: un texto normal, que sí se desplaza. No se amplía con los dedos: al volver,
+   las pantallas del niño se quedarían ampliadas y sin forma de reducirlas */
+.guia { height: 100%; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(22px + env(safe-area-inset-top, 0px)) calc(22px + env(safe-area-inset-right, 0px)) calc(44px + env(safe-area-inset-bottom, 0px)) calc(22px + env(safe-area-inset-left, 0px)); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .col { max-width: 44rem; margin: 0 auto; }
 .guia h1 { margin: 18px 0 6px; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; font-size: 36px; line-height: 1.1; }
 .guia h2 { margin: 32px 0 10px; font-size: 20px; line-height: 1.25; }
