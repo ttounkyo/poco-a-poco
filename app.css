@@ -15,17 +15,27 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 /* Pantallas del niño: toda la superficie es para tocar, así que ni se desplaza, ni se amplía, ni selecciona texto */
 .juego { height: 100%; padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
-/* Portada del cuaderno: cuatro ratos de dos tareas */
+/* Portada (los cuadernos) y portada de cada cuaderno (sus ratos) */
 .inicio { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 16px; }
+.marca { margin: 8px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
+.libros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: min(100%, 680px); align-self: center; }
+.libro { position: relative; display: grid; justify-items: center; align-content: center; gap: 10px; padding: 24px 10px 20px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
+.libro:active { transform: scale(.97); background: var(--soft); }
+.libro .sello { width: clamp(68px, 15vmin, 122px); height: clamp(68px, 15vmin, 122px); }
+.libro strong { font-size: clamp(19px, 3.6vmin, 30px); font-weight: 700; letter-spacing: .03em; line-height: 1.1; text-align: center; }
+.libro .st { width: 24px; height: 24px; }
 .portada { display: flex; align-items: center; gap: 22px; padding-top: 10px; }
+.atras { flex: none; display: grid; place-items: center; width: 68px; height: 68px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; transition: transform .12s ease-out, background-color .12s ease-out; }
+.atras:active { transform: scale(.94); background: var(--soft); }
+.atras svg { width: 36px; height: 36px; fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 .sello { flex: none; width: clamp(88px, 17vmin, 136px); height: clamp(88px, 17vmin, 136px); }
 .portada small, .move small, .sobre { font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
-.portada h1 { margin: 4px 0 0; font-size: clamp(44px, 9.5vmin, 80px); font-weight: 700; letter-spacing: .03em; line-height: 1; }
+.portada h1 { margin: 4px 0 0; font-size: clamp(38px, 8.4vmin, 76px); font-weight: 700; letter-spacing: .03em; line-height: 1; }
 .ratos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; width: min(100%, 600px); align-self: center; }
 .rato { position: relative; display: grid; justify-items: center; gap: 12px; padding: 20px 12px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
 .rato:active { transform: scale(.97); background: var(--soft); }
 /* El punto verde dice dónde se empieza, igual que en las hojas */
-.rato.hoy::before { content: ""; position: absolute; top: -11px; left: -11px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); border: 4px solid var(--paper); }
+.rato.hoy::before, .libro.hoy::before { content: ""; position: absolute; top: -11px; left: -11px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); border: 4px solid var(--paper); }
 .num { width: auto; height: clamp(76px, 15vmin, 124px); }
 .par { display: flex; gap: 8px; }
 .st { width: 34px; height: 34px; stroke-width: 7; }
@@ -99,9 +109,22 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .log td:last-child { white-space: nowrap; color: var(--mute); }
 .nota { color: var(--mute); }
 .guia .borrar { margin-top: 18px; }
+.guia h3 { margin: 18px 0 8px; font-size: 16px; line-height: 1.3; }
+details h3:first-of-type { margin-top: 4px; }
+.opc { margin: 18px 0 0; padding: 0; border: 0; }
+.opc legend { padding: 0; font-size: 17px; font-weight: 700; }
+.opc label { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-right: 22px; font-size: 17px; }
+.opc input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+summary { padding: 14px 0; font-size: 18px; font-weight: 700; cursor: pointer; }
+summary small { margin-left: 8px; font-size: 15px; font-weight: 400; color: var(--mute); }
+details[open] { padding-bottom: 18px; }
 
 @media (orientation: landscape) {
-  .ratos { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 960px); }
+  .libros { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 940px); }
+  .libro { padding: 18px 10px 16px; }
+  .ratos { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); width: min(100%, calc(var(--n, 4) * 240px)); }
   .hoja { grid-template: "hd hd" auto "work done" minmax(0, 1fr) / minmax(0, 1fr) auto; }
   .done { flex-direction: column; min-height: 0; padding-left: 6px; }
   .steps { flex-direction: column; }
