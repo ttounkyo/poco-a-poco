@@ -12,7 +12,11 @@ function pintaTema() {
   const [tema, tinte, papel] = TEMAS[st.tema], r = document.documentElement.style;
   r.setProperty("--tema", tema); r.setProperty("--tinte", tinte); r.setProperty("--paper", papel);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = papel;
+  // Los dibujos llevan su color (COLOR, en datos/cosas.js); con el color «tinta» se quedan en blanco y negro, como en papel
+  Object.keys(ICONS).forEach(k => { const d = $("i-" + k); if (!d) return; if (COLOR[k] && st.tema !== "tinta") d.setAttribute("fill", COLOR[k]); else d.removeAttribute("fill"); });
 }
+// El filtro que convierte un dibujo en su sombra, tenga el color que tenga
+document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="f-sombra" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .15  0 0 0 0 .16  0 0 0 0 .23  0 0 0 1 0"/></filter></svg>`);
 pintaTema();
 
 // El compañero que mira cómo va. Son dibujos hechos para esta app (no son personajes de la tele): seis para elegir, todos con casco
@@ -30,18 +34,28 @@ const AVATARES = {
   robot: ["Robot", `<path d="M50 28V16M17 46H24V60H17ZM76 46H83V60H76Z"/><circle cx="50" cy="13" r="3.6"/>`, "M31 28H69A7 7 0 0 1 76 35V69A7 7 0 0 1 69 76H31A7 7 0 0 1 24 69V35A7 7 0 0 1 31 28Z", ""],
   marciano: ["Marciano", `<path d="M40 25L33 11M60 25L67 11"/><circle cx="32" cy="9" r="3.6"/><circle cx="68" cy="9" r="3.6"/>`, "M24 44C24 30 35 22 50 22C65 22 76 30 76 44C76 62 62 79 50 79C38 79 24 62 24 44Z", ""]
 };
-if (!(st.avatar === "foto" && foto) && !AVATARES[st.avatar]) st.avatar = "perro";
+if (!(st.avatar === "foto" && foto) && !AVATARES[st.avatar]) st.avatar = "leon";
 const OJOS = `<circle class="ojo" cx="40" cy="47" r="3.3" fill="${INK}" stroke="none"/><circle class="ojo" cx="60" cy="47" r="3.3" fill="${INK}" stroke="none"/>`;
-// cual: qué compañero se pinta (si no se dice, el elegido)
-const amigo = (cls = "", cual = st.avatar) => {
-  if (cual === "foto" && foto) return `<img class="amigo foto ${cls}" src="${foto}" alt="">`;
-  const [, atras, cabeza, delante] = AVATARES[cual] || AVATARES.perro;
-  return `<svg class="amigo ic ${cls}" viewBox="0 0 100 100" aria-hidden="true">
-  <circle class="casco" cx="50" cy="50" r="46"/><g class="piel">${atras}<path d="${cabeza}"/></g>${delante}
+// La cara de un compañero, sin el casco: la usan el compañero de las pantallas y el protagonista de los cuentos
+const caraDe = cual => {
+  const [, atras, cabeza, delante] = AVATARES[cual] || AVATARES.leon;
+  return `<g class="piel">${atras}<path d="${cabeza}"/></g>${delante}
   <g class="c-normal">${OJOS}<path d="M43.5 65.5Q50 71 56.5 65.5"/></g>
   <g class="c-bien"><path d="M35.5 49Q40 42.5 44.5 49M55.5 49Q60 42.5 64.5 49"/><path d="M41.5 64Q50 76 58.5 64Z" fill="#fff"/></g>
-  <g class="c-ups">${OJOS}<path d="M34 42.5L44 39M66 42.5L56 39M43.5 70Q50 64 56.5 70"/></g></svg>`;
+  <g class="c-ups">${OJOS}<path d="M34 42.5L44 39M66 42.5L56 39M43.5 70Q50 64 56.5 70"/></g>`;
 };
+// cual: qué compañero se pinta (si no se dice, el elegido)
+const amigo = (cls = "", cual = st.avatar) => cual === "foto" && foto ? `<img class="amigo foto ${cls}" src="${foto}" alt="">`
+  : `<svg class="amigo ic ${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle class="casco" cx="50" cy="50" r="46"/>${caraDe(cual)}</svg>`;
+// El compañero tiene vida: de vez en cuando mira a los lados, ladea la cabeza o da un saltito. Poco y solo cuando no molesta
+// (puede() dice cuándo): lo que se mueve mientras el niño trabaja le distrae más de lo que le anima.
+function daVida(nodo, puede = () => true) {
+  const otra = () => later(() => {
+    if (nodo.isConnected && puede() && !nodo.classList.contains("bien") && !nodo.classList.contains("ups")) { const g = ["mira", "ladea", "hola"][Math.floor(Math.random() * 3)]; nodo.classList.add(g); later(() => nodo.classList.remove(g), 1400); }
+    otra();
+  }, 4500 + Math.random() * 5000);
+  otra();
+}
 const BRAVO = ["¡Muy bien!", "¡Genial!", "¡Lo has conseguido!", "¡Estupendo!", "¡Bien hecho!"], CASI = ["Esa no. Prueba otra.", "Casi. Mira otra vez.", "Prueba otra vez."];
 const FLECHA = `<svg viewBox="0 0 100 100"><path d="M82 50H20M44 24L18 50L44 76"/></svg>`;
 // El dibujo de una clase: uno de ICONS o, si es una letra o una cifra, escrita con trazos.js (se pinta después, con pintaSellos)

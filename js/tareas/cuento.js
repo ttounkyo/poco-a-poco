@@ -2,14 +2,17 @@
 "use strict";
 
 Object.assign(TAREAS, {
-  // Un cuento (CUENTOS, en cuadernos.js): se lee tocando las palabras en orden, de izquierda a derecha, y el dibujo se va haciendo.
-  // Lo que elige el niño (quién sale, en qué viaja, a dónde va) cambia las frases. Nivel 1: la voz lee la frase primero.
-  // Nivel 2: la voz dice cada palabra que toca y, al final, la frase. Nivel 3: lee él solo y la voz se lo confirma al final.
+  // Un cuento (CUENTOS, en datos/cuentos.js). El protagonista es su compañero (el león, o el que haya elegido), en color.
+  // Cada página se lee tocando las palabras en orden, de izquierda a derecha, y después casi siempre hay algo que hacer en el
+  // dibujo: tocar una cosa, llevarla con el dedo a otro sitio, poner estrellas o flores, o coger una forma. A veces elige él
+  // (en qué viaja, a dónde va, quién viene) y eso cambia las frases.
+  // Nivel 1: la voz lee la frase primero. Nivel 2: dice cada palabra que toca y, al final, la frase. Nivel 3: lee él solo.
   cuento(ctx, s) {
-    const { svg } = ctx, L = ctx.nivel, pags = CUENTOS[s.cuento], V = { n: ctx.ent(2, 5) }, cosas = {}, F = 13;
+    const { svg } = ctx, L = ctx.nivel, pags = CUENTOS[s.cuento], cosas = {}, F = 13;
+    const V = { n: ctx.ent(2, 5), h: AVATARES[st.avatar] ? st.avatar : "leon" }; // lo que cambia de una vez a otra: un número y el protagonista
     ctx.view(184, 152);
     // De abajo arriba: el fondo, lo del cielo (se esconde detrás del suelo), el suelo, lo demás, el marco, lo que tapa y la frase
-    const fondo = el("rect", { x: 0, y: 0, width: 184, height: 104, fill: "#eaf5ff", stroke: "none" }, svg), cielo = el("g", {}, svg);
+    const fondo = el("rect", { x: 0, y: 0, width: 184, height: 104, fill: "#bfe6ff", stroke: "none" }, svg), cielo = el("g", {}, svg);
     const suelo = el("rect", { x: 0, y: 84, width: 184, height: 20, fill: "none", stroke: "none" }, svg), escena = el("g", {}, svg);
     el("rect", { x: 0, y: 0, width: 184, height: 104, fill: "none", stroke: INK, "stroke-width": .9 }, svg);
     const encima = el("g", {}, svg), texto = el("g", {}, svg), punto = el("circle", { r: 2, fill: GREEN, stroke: "none", visibility: "hidden" }, svg);
@@ -23,7 +26,8 @@ Object.assign(TAREAS, {
     };
     const dibujo = (id, k, x, y, z, capa) => crea(id, capa, g => use(el("g", { fill: "#fff" }, g), k, -z / 2, -z / 2, z), x, y, z, k);
     const ve = (id, x, y) => { const c = cosas[id]; if (!c) return; const dx = x - c.x, dy = y - c.y; c.x = x; c.y = y; c.g.style.transform = `translate(${x}px, ${y}px)`; c.lleva.forEach(o => cosas[o] && ve(o, cosas[o].x + dx, cosas[o].y + dy)); };
-    const caja = c => ({ x: c.x - c.z / 2, y: c.y - c.z / 2, w: c.z, h: c.z });
+    // Dónde se toca cada cosa: nunca menos que la yema de un dedo
+    const caja = c => { const z = Math.max(c.z, 30); return { x: c.x - z / 2, y: c.y - z / 2, w: z, h: z }; };
     const borde = { stroke: INK, "stroke-width": .9, "stroke-linejoin": "round" };
     const haz = ([que, a, b, c, d, e, f, g, h]) => {
       if (que === "fondo") fondo.setAttribute("fill", a);
@@ -31,15 +35,18 @@ Object.assign(TAREAS, {
       else if (que === "pon") dibujo(a, V[b] || b, c, d, e, f);
       else if (que === "ve") ve(a, b, c);
       else if (que === "quita") quita(a);
+      // heroe: el protagonista, con la cara de su compañero; cara: contento ("bien") o normal
+      else if (que === "heroe") crea("h", "", gg => { gg.innerHTML = `<g class="heroe" transform="translate(${-c / 2} ${-c / 2}) scale(${c / 100})">${caraDe(V.h)}</g>`; }, a, b, c, V.h);
+      else if (que === "cara" && cosas.h) cosas.h.dentro.firstChild.classList.toggle("bien", a === "bien");
       // forma: un círculo (centro y radio), un rectángulo o un triángulo (esquina, ancho y alto), con su color
-      else if (que === "forma") crea(a, h, gg => b === "circ" ? el("circle", { r: e, fill: g, ...borde }, gg) : b === "tri" ? el("polygon", { points: `${e / 2},0 ${e},${f} 0,${f}`, fill: g, ...borde }, gg) : el("rect", { width: e, height: f, fill: g, ...borde }, gg), c, d, Math.max(e, f));
+      else if (que === "forma") crea(a, h, gg => b === "circ" ? el("circle", { r: e, fill: g, ...borde }, gg) : b === "tri" ? el("polygon", { points: `${e / 2},0 ${e},${f} 0,${f}`, fill: g, ...borde }, gg) : el("rect", { width: e, height: f, fill: g, ...borde }, gg), c, d, b === "circ" ? 2 * e : Math.max(e, f));
       // sube: uno se monta en otro y desde entonces viaja con él
       else if (que === "sube" && cosas[a] && cosas[b]) { ve(a, cosas[b].x, cosas[b].y - cosas[b].z * .42); cosas[a].dentro.setAttribute("transform", "scale(.7)"); cosas[b].lleva.push(a); }
     };
-    // La frase con lo que ha elegido: {el:h} «EL LEÓN», {al:d} «A LA LUNA», {un:a} «UN GATO», {o:h} «O» o «A», {w:h} la palabra sola, {n} un número
+    // La frase con lo que toca: {el:h} «EL LEÓN», {al:d} «A LA LUNA», {un:a} «UN GATO», {w:h} la palabra sola, {n} un número
     const sust = t => t.replace(/\{(\w+):(\w)\}/g, (_, f, v) => {
       const k = V[v], a = COSAS[k][0].toUpperCase(), w = palabra(k), fe = fem(k);
-      return f === "el" ? `${a} ${w}`.trim() : f === "al" ? (fe ? `A LA ${w}` : a ? `AL ${w}` : `A ${w}`) : f === "un" ? `${fe ? "UNA" : "UN"} ${w}` : f === "o" ? (fe ? "A" : "O") : w;
+      return f === "el" ? `${a} ${w}`.trim() : f === "al" ? (fe ? `A LA ${w}` : a ? `AL ${w}` : `A ${w}`) : f === "un" ? `${fe ? "UNA" : "UN"} ${w}` : w;
     }).replace("{n}", NUM[V.n].toUpperCase());
     const limpia = t => t.replace(/[.,¿?¡!]/g, "");
     // Escribir la frase, en una línea si cabe y, si no, en dos lo más iguales posible. De cada palabra queda su caja para tocarla
@@ -64,12 +71,12 @@ Object.assign(TAREAS, {
       (pg.hace || []).forEach(haz);
       if (pg.elige) elige(pg, !p); else lee(pg, !p);
     };
-    const listo = () => { ctx.on = {}; ctx.sig = null; };
+    const listo = () => { ctx.on = {}; ctx.sig = null; ctx.gesto = null; };
     // Elegir entre tres: lo elegido se queda en el dibujo y entra en las frases que vienen
     const elige = (pg, primera) => {
       clear(texto); vis(punto, false);
       const ya = Object.values(V), ops = ctx.coge(pg.de.filter(k => !ya.includes(k)), 3), panel = el("g", {}, encima);
-      el("rect", { x: 6, y: 14, width: 172, height: 76, rx: 8, fill: "#fff", "fill-opacity": .94, stroke: INK, "stroke-width": .9 }, panel);
+      el("rect", { x: 6, y: 14, width: 172, height: 76, rx: 8, fill: "#fff", "fill-opacity": .95, stroke: INK, "stroke-width": .9 }, panel);
       const zs = ops.map((k, i) => { const cx = 36 + i * 56, g = el("g", { style: "--k:1.1" }, panel); use(g, k, cx - 24, 28, 48); return { k, g, x: cx - 27, y: 22, w: 54, h: 60 }; });
       ctx.repeat = pg.pregunta; ctx.orden(pg.pregunta);
       if (primera) ctx.first = `${s.say} ${pg.pregunta}`; else ctx.say(pg.pregunta);
@@ -77,9 +84,12 @@ Object.assign(TAREAS, {
         const z = zs.find(z => inBox(q, z));
         if (!z) return;
         listo(); V[pg.elige] = z.k; panel.remove(); ctx.orden("");
-        dibujo(pg.elige, z.k, ...pg.a); ctx.say(nombre(z.k)); later(pasa, 900);
+        // lo que va por el cielo (la Luna, una estrella) se coloca arriba; lo demás, en el suelo
+        const [x, y, t] = pg.a;
+        dibujo(pg.elige, z.k, x, y || (["luna", "estrella", "nube", "sol"].includes(z.k) ? 32 : 62), t); ctx.say(nombre(z.k)); later(pasa, 900);
       } };
       ctx.sig = () => centro(zs[0]);
+      ctx.gesto = () => zs.map(z => [z.x + z.w / 2, z.y + z.h / 2]); // cualquiera vale: el dedo pasa por los tres
       ctx.idle(() => zs.forEach(z => ctx.pulse(z.g)));
     };
     // Leer: se tocan las palabras en orden; el punto verde dice cuál toca
@@ -104,28 +114,50 @@ Object.assign(TAREAS, {
       ctx.sig = () => centro(ws[k].caja);
       ctx.idle(() => ctx.pulse(punto));
     };
-    // Después de leer, a veces hay que hacer algo en el dibujo: tocar una cosa, poner estrellas o coger una forma
+    // Después de leer, casi siempre hay algo que hacer en el dibujo. `di` es lo que se le pide (si no se pone, se deduce)
     const despues = pg => {
       const pide = t => { ctx.say(t); ctx.repeat = t; };
       if (pg.toca && cosas[pg.toca]) {
         const c = cosas[pg.toca];
-        pide(`Toca ${dicho(c.k)}.`);
+        pide(pg.di ? sust(pg.di) : `Toca ${dicho(c.k)}.`);
         ctx.on = { down: q => {
-          const t = Object.values(cosas).filter(o => o.k).reverse().find(o => inBox(q, caja(o)));
+          // Lo que se pide gana aunque tenga otra cosa encima o debajo (el protagonista va montado en su coche)
+          const t = inBox(q, caja(c)) ? c : Object.values(cosas).filter(o => o.k).reverse().find(o => inBox(q, caja(o)));
           if (!t) return;
           if (t !== c) return ctx.no(t.dentro);
           listo(); ctx.pulse(c.dentro); later(pasa, 800);
         } };
         ctx.sig = () => centro(caja(c)); ctx.idle(() => ctx.pulse(c.dentro));
+      } else if (pg.lleva && cosas[pg.lleva[0]]) {
+        // Llevar una cosa con el dedo hasta otra, o hasta un sitio [x, y]: el círculo verde dice dónde soltarla
+        const [id, a] = pg.lleva, c = cosas[id], fin = Array.isArray(a) ? a : [cosas[a].x, cosas[a].y], x0 = c.x, y0 = c.y;
+        const diana = el("circle", { cx: fin[0], cy: fin[1], r: 14, fill: "none", stroke: GREEN, "stroke-width": 1.7, "stroke-dasharray": "3.4 3" }, encima);
+        let cogida = false;
+        const deja = () => { cogida = false; c.g.classList.remove("cogida"); };
+        pide(sust(pg.di));
+        ctx.on = {
+          down: q => { cogida = inBox(q, caja(c)); if (cogida) c.g.classList.add("cogida"); else ctx.pulse(c.dentro); return cogida; },
+          move: q => { if (cogida) ve(id, q[0], q[1]); },
+          up: () => {
+            if (!cogida) return;
+            deja();
+            if (dist([c.x, c.y], fin) > 24) return ve(id, x0, y0); // la ha soltado lejos: vuelve a su sitio
+            listo(); diana.remove(); ve(id, fin[0], fin[1]); (pg.luego || []).forEach(haz); later(pasa, 900);
+          },
+          cancel: () => { if (cogida) { deja(); ve(id, x0, y0); } }
+        };
+        ctx.sig = () => [[c.x, c.y], fin]; ctx.idle(() => ctx.pulse(c.dentro));
       } else if (pg.pon) {
+        // Poner unas cuantas cosas tocando: estrellas en el cielo o flores en la hierba. La voz las va contando
+        const [k, zona] = pg.pon, arriba = zona === "cielo";
         let c = 0;
-        pide(`Toca el cielo ${NUM[V.n]} veces para poner las estrellas.`);
+        pide(sust(pg.di));
         ctx.on = { down: q => {
-          if (q[1] < 0 || q[1] > 80 || q[0] < 0 || q[0] > 184 || c >= V.n) return;
-          c++; dibujo(`e${c}`, pg.pon, Math.max(9, Math.min(175, q[0])), Math.max(9, q[1]), 15, "cielo"); ctx.say(NUM[c]);
+          if (q[0] < 0 || q[0] > 184 || c >= V.n || (arriba ? q[1] < 0 || q[1] > 80 : q[1] < 62 || q[1] > 104)) return;
+          c++; dibujo(`p${c}`, k, Math.max(10, Math.min(174, q[0])), arriba ? Math.max(10, q[1]) : 80, arriba ? 15 : 22, arriba ? "cielo" : ""); ctx.say(NUM[c]);
           if (c === V.n) { listo(); later(pasa, 900); }
         } };
-        ctx.sig = () => [[24 + c * 28, 22 + (c % 2) * 24]];
+        ctx.sig = () => [arriba ? [24 + c * 28, 22 + (c % 2) * 24] : [60 + c * 24, 92]];
       } else if (pg.coge) {
         const [ok, op] = pg.coge, panel = el("g", {}, encima);
         el("rect", { x: 20, y: 68, width: 144, height: 32, rx: 6, fill: "#fff", stroke: INK, "stroke-width": .9 }, panel);
@@ -137,7 +169,9 @@ Object.assign(TAREAS, {
           if (z.k !== ok) return ctx.no(z.g);
           listo(); panel.remove(); haz(op); later(pasa, 900);
         } };
-        ctx.sig = () => centro(zs.find(z => z.k === ok)); ctx.idle(() => zs.forEach(z => ctx.pulse(z.g)));
+        ctx.sig = () => centro(zs.find(z => z.k === ok));
+        ctx.gesto = () => zs.map(z => [z.x + z.w / 2, z.y + z.h / 2]);
+        ctx.idle(() => zs.forEach(z => ctx.pulse(z.g)));
       } else pasa();
     };
     pasa();

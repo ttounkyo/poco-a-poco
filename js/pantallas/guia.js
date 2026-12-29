@@ -2,8 +2,8 @@
 "use strict";
 
 // Lo que va sabiendo, por materias: cuántas tareas de cada una ha hecho, a qué nivel y con cuántos tropiezos la última vez
-const AREAS = [["letras", "Letras"], ["numeros", "Números"], ["cuentas", "Cuentas: más y menos, sumar y quitar"], ["logica", "Lógica: series, parejas, laberintos, el diferente"], ["atencion", "Atención y pulso: escuchar órdenes, seguir la clave, llevar el dedo"], ["lectura", "Leer: seguir las palabras de un cuento"]];
-const TIPO = { missing: "letras", lpath: "letras", name: "letras", inicial: "letras", count: "numeros", cifra: "numeros", numrow: "numeros", dots: "numeros", suma: "cuentas", more: "cuentas", series: "logica", memo: "logica", maze: "logica", paths: "atencion", colorkey: "atencion", listen: "atencion", cuento: "lectura" };
+const AREAS = [["letras", "Letras"], ["numeros", "Números"], ["cuentas", "Cuentas: más y menos, sumar y quitar"], ["logica", "Lógica: series, parejas, laberintos, el diferente"], ["atencion", "Atención y pulso: escuchar órdenes, seguir la clave, llevar el dedo"], ["lectura", "Leer: sílabas, palabras y cuentos"]];
+const TIPO = { missing: "letras", lpath: "letras", name: "letras", inicial: "letras", count: "numeros", cifra: "numeros", numrow: "numeros", dots: "numeros", suma: "cuentas", more: "cuentas", series: "logica", memo: "logica", maze: "logica", paths: "atencion", colorkey: "atencion", listen: "atencion", cuento: "lectura", silaba: "lectura", lee: "lectura", clasifica: "logica" };
 const areaDe = s => s.type === "traza" ? (s.de === "forma" ? "atencion" : "letras") : s.type === "rows5" ? (s.de === "letra" ? "letras" : "logica") : s.type === "match" ? (s.de === "letra" ? "letras" : s.de === "cantidad" ? "numeros" : "logica") : TIPO[s.type];
 function sabe() {
   return AREAS.map(([k, nom]) => {
@@ -49,6 +49,7 @@ function guia(c) {
       <li><b>Ninguna tarea sale dos veces igual.</b> Cada vez que la abre cambian la figura, las palabras, los números, los dibujos y el sitio de las respuestas: no se la puede aprender de memoria.</li>
       <li><b>Sube de nivel sola.</b> La primera vez, nivel 1; al repetirla, nivel 2; desde la cuarta vez, nivel 3. Si se le hace cuesta arriba o se le queda fácil, fija tú el nivel aquí abajo.</li>
       <li><b>Siéntate a su lado.</b> En su pantalla no hay nada escrito para ti; lo que hay que hacer en cada tarea está en la lista de cada cuaderno.</li>
+      <li><b>Su compañero le ayuda:</b> si lo toca, o si se queda parado unos segundos, repite qué hay que hacer, late lo que toca y un dedo verde enseña el gesto (en las actividades de elegir pasa por todas las opciones, sin decir cuál es). La primera vez que hace una actividad, el dedo lo enseña nada más empezar.</li>
       <li><b>La oreja</b> repite en voz alta qué hay que hacer. Si no se oye, sube el volumen y quita el modo silencio (la campana del centro de control).</li>
       <li><b>Tres casillas y una estrella:</b> se marcan solas según avanza.</li>
       <li><b>Cuando acierta y cuando no:</b> al acertar sale una marca verde donde tiene el dedo, se marca una casilla y su compañero se alegra (el casco se le pone verde); al terminar la tarea, la voz le dice «¡muy bien!». Si toca lo que no es, eso se sacude, el compañero se pone triste y cambia de color, y la voz le anima a probar otra vez. No se borra ni se pierde nada: simplemente no avanza.</li>
@@ -60,7 +61,7 @@ function guia(c) {
     </ul>
     <h2>Ajustes</h2>
     ${voz.ok && !voz.mudo ? `<fieldset class="opc" id="oye"><legend>Cómo le dice la app lo que hay que hacer</legend>${opcion("oye", "voz", st.voz ? (st.texto ? "los dos" : "voz") : "texto", "Con voz")}${opcion("oye", "los dos", st.voz ? (st.texto ? "los dos" : "voz") : "texto", "Con voz y por escrito")}${opcion("oye", "texto", st.voz ? (st.texto ? "los dos" : "voz") : "texto", "Solo por escrito")}</fieldset>
-    <p class="hoy">Por escrito, todo lo que diría la voz sale en letras bajo el título, para leérselo tú, o para quien no oye.</p>` : `<p class="nota">Este navegador no tiene voz: lo que hay que hacer sale escrito bajo el título de cada tarea.</p>`}
+    <p class="hoy">Por escrito, todo lo que diría la voz sale en letras bajo el título, para leérselo tú, o para quien no oye. Con «Solo por escrito», el dedo verde enseña el gesto al empezar cada actividad y no salen las que solo se entienden oyendo («Escucha y haz»).</p>` : `<p class="nota">Este navegador no tiene voz: lo que hay que hacer sale escrito bajo el título de cada tarea.</p>`}
     <fieldset class="opc" id="tiempo"><legend>Tiempo de juego al día</legend>${[5, 10, 15, 20].map(v => opcion("tiempo", v, st.tiempo, `${v} min`)).join("")}${opcion("tiempo", 0, st.tiempo, "Sin límite")}</fieldset>
     ${st.tiempo ? `<p class="hoy">Hoy ha jugado ${tiempo(usoHoy().seg)} de ${st.tiempo + usoHoy().extra} min.${agotado() ? " Se acabó por hoy." : ""}</p>
     <div class="comp"><button class="boton" id="mas5">Dejarle 5 minutos más hoy</button>${usoHoy().seg || usoHoy().extra ? `<button class="boton" id="cero">Empezar el día de cero</button>` : ""}</div>` : `<p class="hoy">Sin límite, cada rato se acaba solo al terminar sus tareas.</p>`}

@@ -29,7 +29,7 @@ function tarea(c, i, next, opt = {}) {
   show(`<main class="juego hoja">
     <header class="hd"><button class="atras" aria-label="Volver al cuaderno">${FLECHA}${ARO}</button><h1>${s.t}</h1><button class="oir" aria-label="Oír qué hay que hacer"${voz.habla() ? "" : " hidden"}>${ic("oreja")}</button></header>
     <div class="work"><p class="orden" hidden></p><svg class="lienzo ic" id="lienzo"></svg></div>
-    <div class="done">${amigo()}<div class="steps"><i></i><i></i><i></i></div>${ic("estrella", "star")}</div>
+    <div class="done">${amigo()}<div class="steps"><i></i><i></i><i></i></div>${ic("premio", "star")}</div>
     ${st.tiempo ? `<div class="tiempo"><i></i></div>` : ""}
   </main>`);
   const svg = $("lienzo"), boxes = app.querySelectorAll(".steps i"), cara = app.querySelector(".amigo"), hoja = app.querySelector(".hoja"), t0 = Date.now();
@@ -56,7 +56,21 @@ function tarea(c, i, next, opt = {}) {
     pintaTiempo();
   }, 1000));
   // La cara del compañero: contento o «uy» un momento, y vuelve a la de siempre
-  const gesto = (g, ms) => { cara.classList.remove("bien", "ups"); cara.getBoundingClientRect(); cara.classList.add(g); clearTimeout(gestoId); if (ms) gestoId = later(() => cara.classList.remove(g), ms); };
+  const gesto = (g, ms) => { cara.classList.remove("bien", "ups", "mira", "ladea", "hola"); cara.getBoundingClientRect(); cara.classList.add(g); clearTimeout(gestoId); if (ms) gestoId = later(() => cara.classList.remove(g), ms); };
+  // El dedo que enseña cómo se juega: toca donde hay que tocar o recorre el principio de lo que hay que arrastrar. Si la actividad
+  // es de elegir, pasa por encima de todas las opciones sin decir cuál es (ctx.gesto); si no, hace el paso que toca (ctx.sig).
+  const mano = document.createElement("span"); mano.className = "dedo"; hoja.appendChild(mano);
+  const ensena = () => {
+    const pts = !over && mano.animate && ((ctx.gesto && ctx.gesto()) || (ctx.sig && ctx.sig()));
+    if (!pts || !pts.length) return;
+    const m = svg.getScreenCTM(), P = pts.slice(0, 45).map(p => `translate(${p[0] * m.a + m.e}px, ${p[1] * m.d + m.f}px)`), n = P.length;
+    mano.animate(n === 1
+      ? [{ transform: `${P[0]} scale(1.7)`, opacity: 0 }, { transform: `${P[0]} scale(1)`, opacity: 1, offset: .3 }, { transform: `${P[0]} scale(.78)`, opacity: 1, offset: .5 }, { transform: `${P[0]} scale(1)`, opacity: 1, offset: .75 }, { transform: `${P[0]} scale(1)`, opacity: 0 }]
+      : [{ transform: P[0], opacity: 0 }, { transform: P[0], opacity: 1, offset: .15 }, ...P.slice(1).map((t, i) => ({ transform: t, opacity: 1, offset: .15 + .7 * (i + 1) / (n - 1) })), { transform: P[n - 1], opacity: 0 }],
+      { duration: n === 1 ? 1300 : 1500 + n * 20, easing: "ease-in-out" });
+  };
+  // Ayuda: late lo que toca (la pista de cada actividad) y el dedo enseña el gesto. Sale sola si se queda parado y al tocar al compañero
+  const ayuda = () => { if (over) return; if (hint) hint(); ensena(); };
   // Acierto: el compañero se alegra y sale una marca verde donde está el dedo
   const acierto = () => {
     gesto("bien", 1300);
@@ -64,7 +78,7 @@ function tarea(c, i, next, opt = {}) {
     const m = document.createElement("span"); m.className = "acierto"; m.style.left = dedo[0] + "px"; m.style.top = dedo[1] + "px";
     hoja.appendChild(m); later(() => m.remove(), 800);
   };
-  const arm = () => { clearTimeout(idleId); if (hint && !over) idleId = later(() => { if (!over && hint) hint(); arm(); }, 7000); };
+  const arm = () => { clearTimeout(idleId); if (hint && !over) idleId = later(() => { ayuda(); arm(); }, 7000); };
   const ctx = actual = {
     svg, on: {}, first: "", repeat: s.say, touch: arm, sig: null, fin: false, sitio: -1,
     nivel: opt.nivel || nivelDe(c, i), rand,
@@ -153,6 +167,11 @@ function tarea(c, i, next, opt = {}) {
   volver(app.querySelector(".atras"), () => libro(c));
   TAREAS[s.type](ctx, s);
   ctx.say(ctx.first || s.say);
+  // El compañero ayuda: al tocarlo repite qué hay que hacer y lo enseña. Y tiene vida cuando el niño lleva un rato sin tocar nada
+  cara.addEventListener("click", () => { if (over) return; ctx.say(ctx.repeat); gesto("hola", 900); ayuda(); arm(); });
+  daVida(cara, () => !over && Date.now() - tocado > 4000);
+  // La primera vez que hace una actividad, y siempre que no hay voz, el dedo enseña cómo se juega nada más empezar
+  if (!veces(c, i) || !voz.habla()) later(ensena, 1300);
 }
 
 // «Ahora, los dos»: se deja el aparato y se hace el movimiento juntos

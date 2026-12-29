@@ -6,13 +6,16 @@
 // nivel: 0 (sube solo) o 1, 2, 3 (fijo); rato: cuántas tareas seguidas hay antes de «Ahora, los dos»;
 // volver: la flecha de volver vale con un toque o hay que mantenerla pulsada; tiempo: minutos de juego al día (0, sin límite);
 // uso: lo jugado hoy, en segundos, y los minutos de más que ha dado la familia; avatar y tema: el compañero y el color que ha elegido el niño
-const st = { voz: true, texto: false, hechas: {}, ult: {}, nivel: 0, rato: 4, volver: "toque", tiempo: 10, uso: {}, fuera: {}, avatar: "perro", tema: "mar", v: 0 };
+const st = { voz: true, texto: false, hechas: {}, ult: {}, nivel: 0, rato: 4, volver: "toque", tiempo: 10, uso: {}, fuera: {}, avatar: "perro", tema: "mar", v: 0 }; // el compañero y el color de entrada se ponen más abajo, al poner al día lo guardado
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* sin permiso para guardar se juega igual */ }
 const esObjeto = v => !!v && typeof v === "object" && !Array.isArray(v);
 if (!esObjeto(st.hechas)) st.hechas = {}; // si lo guardado viene dañado, se empieza de cero
 if (!esObjeto(st.ult)) st.ult = {};
 if (![0, 1, 2, 3].includes(st.nivel)) st.nivel = 0;
-if (st.v !== 3) { st.v = 3; st.rato = 4; } // desde la versión con tiempo de juego, las tareas van de cuatro en cuatro salvo que la familia lo cambie
+// Lo guardado con una versión anterior se pone al día una sola vez
+if (!(st.v >= 3)) st.rato = 4;                                                                             // desde que hay tiempo de juego, las tareas van de cuatro en cuatro
+if (!(st.v >= 4) && st.avatar === "perro" && st.tema === "mar") { st.avatar = "leon"; st.tema = "bosque"; } // de entrada, el león en verde (si no había elegido otra cosa)
+st.v = 4;
 if (![2, 3, 4].includes(st.rato)) st.rato = 4;
 if (![0, 5, 10, 15, 20].includes(st.tiempo)) st.tiempo = 10;
 if (!esObjeto(st.uso)) st.uso = {};
@@ -33,7 +36,9 @@ const veces = (c, i) => { const h = hecha(c, i); return h && h.n > 0 ? h.n : 0; 
 // El nivel de una tarea sube solo al repetirla (la segunda vez, 2; desde la cuarta, 3), salvo que se fije en «Para ti»
 const nivelDe = (c, i) => { const n = veces(c, i); return Math.min(3, (st.nivel || 1 + (n > 0) + (n > 2)) + (c.sheets[i].sube || 0)); };
 // Los ratos de un cuaderno: sus tareas, de dos en dos (o de tres en tres, o de cuatro en cuatro)
-const trozos = c => { const n = c.rato || st.rato, out = []; for (let i = 0; i < c.sheets.length; i += n) out.push(c.sheets.slice(i, i + n).map((_, k) => i + k)); return out; };
+// Las actividades de una clase que salen: sin voz (solo por escrito) se dejan fuera las que solo se entienden oyendo (`oye`)
+const salen = c => c.sheets.map((_, i) => i).filter(i => !(c.sheets[i].oye && !voz.habla()));
+const trozos = c => { const n = c.rato || st.rato, ids = salen(c), out = []; for (let i = 0; i < ids.length; i += n) out.push(ids.slice(i, i + n)); return out; };
 // Las clases que la familia ha dejado para hoy (si las quita todas, salen todas)
 const activas = () => { const a = CUADERNOS.filter(c => !st.fuera[c.id]); return a.length ? a : CUADERNOS; };
 const lleno = (c, ids) => ids.every(i => hecha(c, i));

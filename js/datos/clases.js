@@ -22,7 +22,7 @@ const TIPOS = {
     you: "Empieza junto al punto verde y solo pasa por las casillas con la letra del título, tocándolas una a una o arrastrando el dedo. Cambian la letra y el camino." },
   colorkey: { t: "COLOREA CON LA CLAVE", say: "Colorea con la clave. Toca un color y después los dibujos que llevan su número.",
     you: "Cada número tiene su color, y cada vez le toca uno distinto: hay que mirar la clave de arriba. Primero toca un color y después los dibujos que llevan su número." },
-  listen: { t: "ESCUCHA Y HAZ", say: "Escucha y haz.",
+  listen: { t: "ESCUCHA Y HAZ", say: "Escucha y haz.", oye: true,
     you: "La app dice una orden cada vez («Toca la nube y después la flor»), siempre distinta; con la oreja la vuelve a oír. Sin voz, la orden sale escrita bajo el título para que la leas tú." },
   maze: { t: "LABERINTO", say: "Laberinto. Arrastra el punto verde por los pasillos, sin atravesar las paredes.",
     you: "Arrastra el punto verde por los pasillos hasta el otro dibujo; si se mete por uno sin salida, vuelve atrás por donde vino. El laberinto es nuevo cada vez y crece con el nivel." },
@@ -47,7 +47,13 @@ const TIPOS = {
   traza: { t: "ESCRIBE LA LETRA", say: "Escribe la letra. Arrastra el punto verde.",
     you: "La letra sale en grande, con un dibujo que empieza por ella. La escribe arrastrando el punto verde, trazo a trazo y en su orden: solo avanza en el sentido en que se escribe." },
   cuento: { t: "CUENTO", say: "Vamos a leer un cuento.",
-    you: "Él elige quién sale y qué pasa. Cada frase se lee tocando sus palabras en orden, de izquierda a derecha (el punto verde marca cuál toca); a veces después hay que tocar algo del dibujo. Nivel 1: la voz lee la frase primero. Nivel 2: la voz dice cada palabra que toca. Nivel 3: lee él solo y la voz se lo confirma al final." }
+    you: "El protagonista es su compañero. Cada frase se lee tocando sus palabras en orden, de izquierda a derecha (el punto verde marca cuál toca), y después casi siempre hay algo que hacer en el dibujo: tocar, arrastrar una cosa hasta el círculo verde, poner estrellas o flores. Nivel 1: la voz lee la frase primero. Nivel 2: la voz dice cada palabra que toca. Nivel 3: lee él solo y la voz se lo confirma al final." },
+  clasifica: { t: "¿POR DÓNDE VA?", say: "¿Por dónde va? Lleva cada dibujo a su sitio: la tierra, el agua o el aire.",
+    you: "Sale un dibujo cada vez y abajo hay tres sitios: el camino (la tierra), las olas (el agua) y la nube (el aire). Lo arrastra a su sitio o toca el sitio. Hablad de por qué: «el barco va por el agua porque flota»." },
+  silaba: { t: "¿POR QUÉ SÍLABA EMPIEZA?", say: "¿Por qué sílaba empieza? Di el nombre del dibujo y toca su primera sílaba.",
+    you: "El paso de las letras sueltas a leer: decid la palabra dando una palmada por sílaba («PA-TO») y toca la primera. Nivel 1: las otras sílabas empiezan por otra letra. Después pueden empezar igual (PA y PE), que obliga a fijarse en la vocal." },
+  lee: { t: "LEE Y TOCA", say: "Lee la palabra y toca su dibujo.",
+    you: "Hay una palabra escrita y varios dibujos: toca el de la palabra. La voz no la dice hasta que acierta; si se atasca unos segundos, o toca a su compañero, se la dice. Nivel 1: palabras de hasta cuatro letras y dibujos que empiezan por letras distintas. Después, palabras más largas y dibujos que empiezan igual." }
 };
 let turno = 0;
 const hoja = (type, extra = {}) => ({ type, ...TIPOS[type], move: MOVES[turno++ % MOVES.length], ...extra });
@@ -77,7 +83,9 @@ const CUADERNOS = [
       hoja("match", { t: "UNE CON SU LETRA", say: "Une con su letra. Di el nombre de cada dibujo y arrastra el dedo hasta la letra por la que empieza.", de: "letra", icons: DIBUJOS,
         you: "Decid el nombre de cada dibujo. Arrastra el dedo de cada uno a la letra por la que empieza, o toca primero uno y después la otra." }),
       hoja("name", { words: ["sol", "pato", "mesa", "tren", "luna", "gato", "casa", "perro", "leon", "coche", "barco", "pelota", "tortuga", "mariposa"] }),
-      hoja("memo", { t: "PAREJAS DE LETRAS", icons: [..."LTPMSNDFCBRG"] })
+      hoja("memo", { t: "PAREJAS DE LETRAS", icons: [..."LTPMSNDFCBRG"] }),
+      hoja("silaba", { icons: DIBUJOS }),
+      hoja("lee", { words: ["sol", "pato", "mesa", "luna", "gato", "casa", "oso", "pez", "tren", "uva", "rana", "dado", "seta", "nube", "flor", "bici", "leon", "coche", "perro", "barco", "pelota", "conejo", "cohete"] })
     ] },
   { id: "numeros", n: 3, title: "LOS NÚMEROS", name: "Los números", icon: 3,
     facts: ["Contar es tocar: un dedo, un número. Que toque cada cosa mientras dice el número.", "El último número que dice es cuántos hay: preguntádselo al acabar («¿cuántos son?»).", "Contad de todo: escalones, cucharas, coches aparcados."],
@@ -143,7 +151,8 @@ const CUADERNOS = [
         you: "Las tarjetas están a la vista. Arriba, con el borde verde, sale la pareja que hay que buscar, y la voz la dice. Hay que encontrar las dos entre todas." }),
       hoja("match", { t: "¿DE QUIÉN ES LA SOMBRA?", say: "¿De quién es la sombra? Arrastra el dedo de cada sombra a su dibujo.", de: "sombra", icons: ["coche", "avion", "barco", "bici", "helicoptero", "cohete"],
         you: "A la izquierda, las sombras; a la derecha, los dibujos. Arrastra el dedo de cada sombra a su dibujo." }),
-      hoja("listen", { icons: TRANSPORTES })
+      hoja("listen", { icons: TRANSPORTES }),
+      hoja("clasifica", { grupos: POR_DONDE, icons: TRANSPORTES })
     ] },
   { id: "animales", n: 8, title: "LOS ANIMALES", name: "Los animales", icon: "leon",
     facts: ["Cada uno hace su ruido: imitadlos (el león ruge, el pato hace cuac, la rana croa).", "¿Dónde vive cada uno? El pez, en el agua; el pájaro, en el árbol; el león, en la sabana.", "Y cómo se mueve: el conejo salta, la tortuga va despacio, la mariposa vuela."],
@@ -157,7 +166,9 @@ const CUADERNOS = [
       hoja("match", { t: "¿DE QUIÉN ES LA SOMBRA?", say: "¿De quién es la sombra? Arrastra el dedo de cada sombra a su dibujo.", de: "sombra", icons: ["leon", "gato", "perro", "pato", "pajaro", "pez", "mariposa", "tortuga"],
         you: "A la izquierda, las sombras; a la derecha, los dibujos. Arrastra el dedo de cada sombra a su dibujo." }),
       hoja("dots", { figs: ["leon", "gato", "pez", "seta", "pino"] }),
-      hoja("listen", { icons: ANIMALES })
+      hoja("listen", { icons: ANIMALES }),
+      hoja("clasifica", { grupos: POR_DONDE, icons: ANIMALES, say: "¿Por dónde va? Lleva cada animal a su sitio: la tierra, el agua o el aire.",
+        you: "Sale un animal cada vez y abajo hay tres sitios: el camino (los que andan por la tierra), las olas (los que nadan) y la nube (los que vuelan). Lo arrastra a su sitio o toca el sitio." })
     ] },
   { id: "juegos", n: 9, title: "PUNTOS Y LABERINTOS", name: "Puntos, laberintos y parejas", icon: "laberinto",
     facts: ["Son los juegos de mirar bien y pensar antes de mover el dedo.", "En las parejas, decid en voz alta lo que sale en cada tarjeta: nombrarlo ayuda a recordarlo.", "En los laberintos, primero se mira el camino con los ojos y después se hace con el dedo."],
@@ -179,7 +190,7 @@ const CUADERNOS = [
     sheets: [
       hoja("cuento", { t: "EL VIAJE", cuento: "viaje" }),
       hoja("cuento", { t: "BUENAS NOCHES", cuento: "noche" }),
-      hoja("cuento", { t: "LOS AMIGOS", cuento: "amigos" }),
-      hoja("cuento", { t: "LA CASA", cuento: "casa", you: "Un cuento que se construye con formas: lee «PON UN CUADRADO» y tiene que coger el cuadrado. Al final elige quién vive en la casa." })
+      hoja("cuento", { t: "EL JARDÍN", cuento: "jardin" }),
+      hoja("cuento", { t: "LA CASA", cuento: "casa", you: "Un cuento que se construye con formas: lee «PON UN CUADRADO» y tiene que coger el cuadrado. Al final su compañero vive en la casa y planta flores." })
     ] }
 ];

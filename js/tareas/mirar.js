@@ -145,7 +145,7 @@ Object.assign(TAREAS, {
     const rubber = el("line", { stroke: GREY, "stroke-width": 1.4, "stroke-dasharray": "2.6 2.6", "stroke-linecap": "round", visibility: "hidden" }, svg);
     const pon = (it, cx, cy) => {
       const g = el("g", { style: "--k:1.1" }, svg);
-      if (it && it.negro) use(el("g", { fill: INK }, g), it.i, cx - 20, cy - 20, 40); else put(g, it, cx, cy, it && it.n ? 50 : 40);
+      if (it && it.negro) use(el("g", { fill: INK, filter: "url(#f-sombra)" }, g), it.i, cx - 20, cy - 20, 40); else put(g, it, cx, cy, it && it.n ? 50 : 40);
       return g;
     };
     const items = [];
@@ -248,7 +248,7 @@ Object.assign(TAREAS, {
       const F = fichas(ctx, { ks: L === 1 ? ics.slice(0, 2) : ics, ok, y: 60, gap,
         pone: () => { hueco.setAttribute("fill", "#fff"); hueco.removeAttribute("stroke-dasharray"); use(svg, ok, 153, 8, 26); },
         bien: () => { r++; ctx.next(r, 3, step); } });
-      ctx.on = F; ctx.sig = F.sig; ctx.idle(F.pista);
+      ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto; ctx.idle(F.pista);
       const fila = `${seq.slice(0, 5).map(nombre).join(", ")}…`;
       ctx.repeat = `${s.say} ${fila}`;
       if (r) ctx.say(fila); else ctx.first = ctx.repeat;
@@ -388,5 +388,49 @@ Object.assign(TAREAS, {
     // Si pasa un buen rato sin acertar, la orden se repite una sola vez; para oírla más veces está la oreja
     ctx.idle(() => { if (!busy && ++avisos === 2) ctx.say(ctx.repeat); });
     give(true);
+  }
+});
+
+Object.assign(TAREAS, {
+  // Cada cosa a su sitio: sale un dibujo y hay que llevarlo, arrastrando o tocando, al grupo que le toca.
+  // grupos: [[dibujo del grupo, cómo se dice, lo que va ahí]]; de cada grupo solo cuentan los dibujos que estén en icons
+  clasifica(ctx, s) {
+    const { svg } = ctx, G = s.grupos.map(([icon, dice, de]) => ({ icon, dice, de: de.filter(k => s.icons.includes(k)) })).filter(g => g.de.length), nb = G.length;
+    const lista = ctx.baraja(G.flatMap((g, gi) => g.de.map(k => [k, gi]))).slice(0, 6), total = lista.length;
+    ctx.view(184, 150);
+    const bw = Math.min(54, 172 / nb - 6), bx = i => (184 - nb * bw - (nb - 1) * 8) / 2 + i * (bw + 8);
+    const bins = G.map((g, i) => {
+      const gg = el("g", { style: "--k:1.06" }, svg);
+      el("rect", { x: bx(i), y: 86, width: bw, height: 58, rx: 8, fill: "#fff", stroke: INK, "stroke-width": 1.1 }, gg); use(gg, g.icon, bx(i) + (bw - 26) / 2, 89, 26);
+      return { g: gg, x: bx(i), y: 86, w: bw, h: 58, n: 0 };
+    });
+    let r = 0, cosa = null, drag = null, busy = false;
+    const sale = () => {
+      const [k] = lista[r], g = el("g", { class: "ficha" }, svg);
+      use(g, k, 67, 14, 50); cosa = { g, x: 60, y: 8, w: 64, h: 62 }; busy = false;
+      ctx.repeat = `${s.say} ${nombre(k)}.`;
+      if (r) ctx.say(nombre(k)); else ctx.first = ctx.repeat;
+    };
+    const mueve = (dx, dy, suave) => { cosa.g.classList.toggle("suelta", !!suave); cosa.g.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ""; };
+    const suelta = b => {
+      const [k, gi] = lista[r];
+      if (bins.indexOf(b) !== gi) { mueve(0, 0, true); return ctx.no(b.g); }
+      busy = true;
+      // Se queda, pequeño, dentro de su grupo
+      const hueco = b.n++, z = Math.min(13, (b.w - 10) / 3);
+      cosa.g.remove(); use(svg, k, b.x + 5 + (hueco % 3) * ((b.w - 10) / 3), 117 + Math.floor(hueco / 3) * 13, z);
+      ctx.say(`${dicho(k)} va ${G[gi].dice}.`); r++;
+      ctx.next(r, total, sale, 1800);
+    };
+    ctx.on = {
+      down: p => { if (busy) return; const b = bins.find(b => inBox(p, b)); if (b) return void suelta(b); if (!inBox(p, cosa)) return; drag = { p0: p }; return true; },
+      move: p => { if (drag) mueve(p[0] - drag.p0[0], p[1] - drag.p0[1]); },
+      up: p => { if (!drag) return; drag = null; const b = bins.find(b => inBox(p, b)); if (b) suelta(b); else mueve(0, 0, true); },
+      cancel: () => { if (drag) { drag = null; mueve(0, 0, true); } }
+    };
+    ctx.sig = () => busy ? null : centro(bins[lista[r][1]]);
+    ctx.gesto = () => busy ? null : [[92, 39], ...bins.map(b => [b.x + b.w / 2, b.y + 30])]; // del dibujo a los grupos, sin decir cuál
+    ctx.idle(() => { if (!busy) ctx.pulse(cosa.g); });
+    sale();
   }
 });

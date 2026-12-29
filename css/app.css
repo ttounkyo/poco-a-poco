@@ -16,7 +16,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .juego { height: 100%; padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* Portada (los cuadernos) y portada de cada cuaderno (sus ratos) */
-.inicio { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 16px; }
+.inicio { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 16px; }
 .marca { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
 .marca h1 { margin: 0; font-size: clamp(20px, 3.6vmin, 30px); font-weight: 700; letter-spacing: .12em; color: var(--tema); }
 .yo { display: grid; place-items: center; border-radius: 50%; transition: transform .12s ease-out; }
@@ -34,11 +34,12 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .muchos .libro .st { width: 18px; height: 18px; }
 .libro { position: relative; display: grid; justify-items: center; align-content: center; gap: 10px; padding: 24px 10px 20px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
 .libro:active { transform: scale(.97); background: var(--tinte); }
-.libro .sello, .portada > .sello { stroke: var(--tema); }
+.libro .sello, .portada > .sello { stroke: var(--ink); }
 .libro .sello { width: clamp(68px, 15vmin, 122px); height: clamp(68px, 15vmin, 122px); }
 .libro strong { font-size: clamp(19px, 3.6vmin, 30px); font-weight: 700; letter-spacing: .03em; line-height: 1.1; text-align: center; }
 .libro .st { width: 24px; height: 24px; }
-.portada { display: flex; align-items: center; gap: 22px; padding-top: 10px; }
+.portada { display: flex; align-items: center; gap: 22px; max-width: 100%; padding: 10px 52px 0 0; }
+.portada > div { min-width: 0; }
 .atras { position: relative; flex: none; display: grid; place-items: center; width: 68px; height: 68px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; transition: transform .12s ease-out, background-color .12s ease-out; }
 .atras:active { transform: scale(.94); background: var(--soft); }
 .atras > svg:first-child { width: 36px; height: 36px; fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
@@ -48,7 +49,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .esquina { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(20px + env(safe-area-inset-left, 0px)); }
 .sello { flex: none; width: clamp(88px, 17vmin, 136px); height: clamp(88px, 17vmin, 136px); }
 .portada small, .move small, .sobre { font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
-.portada h1 { margin: 4px 0 0; font-size: clamp(38px, 8.4vmin, 76px); font-weight: 700; letter-spacing: .03em; line-height: 1; }
+.portada h1 { margin: 4px 0 0; font-size: clamp(24px, 7.4vmin, 72px); font-weight: 700; letter-spacing: .03em; line-height: 1.02; overflow-wrap: anywhere; }
 .ratos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; width: min(100%, 600px); align-self: center; }
 .rato { position: relative; display: grid; justify-items: center; gap: 12px; padding: 20px 12px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
 .rato:active { transform: scale(.97); background: var(--tinte); }
@@ -98,6 +99,21 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .amigo.foto.bien { border-color: var(--green); }
 .amigo.foto.ups { border-color: #e08a3c; filter: grayscale(.85); }
 @keyframes flota { 50% { transform: translateY(-3px); } }
+/* La vida del compañero: mira a los lados, ladea la cabeza, da un saltito */
+.amigo.mira .ojo { animation: mira 1.3s ease-in-out; }
+.amigo.ladea { animation: ladea 1.2s ease-in-out; }
+.amigo.hola { animation: hola .9s ease-out; }
+@keyframes mira { 25% { transform: translateX(-2.6px); } 62% { transform: translateX(2.6px); } }
+@keyframes ladea { 30% { transform: rotate(-8deg); } 70% { transform: rotate(7deg); } }
+@keyframes hola { 30% { transform: translateY(-9px) scale(1.05); } 60% { transform: translateY(0); } 78% { transform: translateY(-4px); } }
+.done .amigo { width: 96px; height: 96px; cursor: pointer; }
+/* El protagonista de los cuentos es el compañero, sin casco */
+.heroe .piel * { fill: var(--tinte); }
+.heroe .piel .melena { fill: var(--tema); }
+.heroe .c-bien, .heroe .c-ups, .heroe.bien .c-normal { display: none; }
+.heroe.bien .c-bien { display: inline; }
+/* El dedo que enseña cómo se juega */
+.dedo { position: fixed; z-index: 3; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 4px solid var(--green); background: rgba(63, 166, 107, .28); pointer-events: none; opacity: 0; }
 @keyframes parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.12); } }
 .amigo.foto { object-fit: cover; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
 .amigo .c-bien, .amigo .c-ups, .amigo.bien .c-normal, .amigo.ups .c-normal { display: none; }
@@ -116,6 +132,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .ficha { --k: 1.08; }
 /* Las cosas de un cuento se mueven despacio de un sitio a otro */
 .cosa { transition: transform .9s ease-in-out; }
+.cosa.cogida { transition: none; }
 .lienzo text { font-family: inherit; }
 .ficha.suelta { transition: transform .22s ease-out; }
 .relleno { opacity: 0; transition: opacity .7s ease-out; }
@@ -220,4 +237,49 @@ details[open] { padding-bottom: 18px; }
   .acierto { animation-duration: .75s !important; }
   .amigo, .amigo .ojo { animation: none !important; }
   .late { animation-duration: .7s !important; }
+}
+
+/* En un móvil (pantalla estrecha): botones y compañero más pequeños, clases de dos en dos, títulos que caben */
+@media (max-width: 560px) {
+  .juego { padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px)); }
+  .libros, .libros.muchos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .portada { gap: 12px; }
+  .portada .atras, .hd .atras, .oir { width: 54px; height: 54px; }
+  .portada > .sello { width: 56px; height: 56px; }
+  .portada h1 { font-size: 21px; overflow-wrap: break-word; }
+  /* La portada con muchas clases no cabe entera en un móvil: tarjetas más bajas y, si aun así no cabe, se desplaza */
+  .inicio { overflow-y: auto; touch-action: pan-y; }
+  .muchos .libro { gap: 4px; padding: 9px 6px 8px; border-radius: 16px; }
+  .muchos .libro .sello { width: 46px; height: 46px; }
+  .muchos .libro strong { font-size: 12.5px; }
+  .muchos .libro .st { width: 15px; height: 15px; }
+  .yo .amigo { width: 68px; height: 68px; }
+  .marca { padding-right: 44px; }
+  .hd { gap: 10px; min-height: 56px; }
+  .hd h1 { font-size: 20px; }
+  .ratos { gap: 12px; }
+  .rato { padding: 14px 6px 12px; border-radius: 18px; }
+  .rato .st { width: 26px; height: 26px; }
+  .done { gap: 10px; }
+  .done .amigo { width: 62px; height: 62px; }
+  .steps { gap: 8px; }
+  .steps i { width: 38px; height: 38px; }
+  .steps i.ok::after { width: 20px; height: 11px; border-width: 0 0 4px 4px; }
+  .star { width: 44px; height: 44px; }
+  .move { padding: 22px 18px 26px; }
+  .avatares { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tono { width: 50px; height: 50px; border-width: 5px; }
+}
+/* Móvil tumbado: poco alto, así que la cabecera y el compañero se encogen para dejar sitio al juego */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hd { min-height: 48px; }
+  .hd .atras, .oir { width: 46px; height: 46px; }
+  .hd h1 { font-size: 19px; }
+  .done .amigo { width: 54px; height: 54px; }
+  .steps i { width: 32px; height: 32px; }
+  .star { width: 38px; height: 38px; }
+  .libros, .libros.muchos { gap: 8px; }
+  .muchos .libro { padding: 6px 6px; }
+  .muchos .libro .st { display: none; }
+  .yo .amigo { width: 56px; height: 56px; }
 }

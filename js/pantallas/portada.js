@@ -18,6 +18,7 @@ function home() {
     if (Date.now() - dichoAt > 4000) { dichoAt = Date.now(); voz.say("Por hoy ya está. Mañana, más."); } // el tiempo de hoy se ha acabado
   }));
   app.querySelector(".yo").addEventListener("click", yo);
+  daVida(app.querySelector(".yo .amigo"));
   hold(app.querySelector(".parati"), () => guia(), 1000);
   alDia();
 }

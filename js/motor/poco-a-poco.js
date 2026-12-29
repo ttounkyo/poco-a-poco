@@ -63,7 +63,11 @@ const ICONS = {
   // Para las vocales que no tenían dibujo
   iglu: `<path d="M10 78C10 46 28 28 50 28C72 28 90 46 90 78ZM40 78V64A10 10 0 0 1 60 64V78M18 52H82M30 36V52M50 28V52M70 36V52M12 66H40M60 66H88"/>`,
   uva: `<circle cx="34" cy="42" r="9.5"/><circle cx="50" cy="42" r="9.5"/><circle cx="66" cy="42" r="9.5"/><circle cx="42" cy="57" r="9.5"/><circle cx="58" cy="57" r="9.5"/><circle cx="50" cy="72" r="9.5"/><path d="M50 32V22C54 13 64 13 69 19"/>`,
+  // Por dónde va o dónde vive cada cosa: por la tierra, por el agua o por el aire (el aire es la nube)
+  camino: `<path d="M34 90L44 14M66 90L56 14M50 80V68M50 56V46M50 36V28"/>`,
+  olas: `<path d="M8 36q10.5 -14 21 0t21 0t21 0t21 0M8 56q10.5 -14 21 0t21 0t21 0t21 0M8 76q10.5 -14 21 0t21 0t21 0t21 0"/>`,
   // Portadas de las clases y botones de la app
+  premio: `<polygon points="50,11 60,39.2 89.9,40 66.2,58.2 74.7,87 50,70 25.3,87 33.8,58.2 10.1,40 40,39.2"/>`,
   mas: `<path d="M50 18V82M18 50H82"/>`,
   formas: `<circle cx="30" cy="32" r="18"/><rect x="56" y="14" width="32" height="32"/><path d="M50 56L84 88H16Z"/>`,
   laberinto: `<path d="M14 26V86H86V14H14M14 38H50M38 62H86M62 14V38M38 62V86"/>`,

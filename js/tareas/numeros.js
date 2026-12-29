@@ -46,7 +46,7 @@ Object.assign(TAREAS, {
       const F = fichas(ctx, { ks: [ok, ...cerca], ok, y: 66, gap: { x: bx(at), y: 8, w: 32, h: 40 },
         pone: () => { const h = $("hueco"); if (!h) return; h.setAttribute("fill", "#fff"); h.removeAttribute("stroke-dasharray"); glyph(svg, ok, bx(at) + 16, 16, 24, 9); },
         bien: () => { ctx.say(`${nums.map(q => NUM[q]).join(", ")}.`); r++; ctx.next(r, 3, step, 2600); } });
-      ctx.on = F; ctx.sig = F.sig; ctx.idle(F.pista);
+      ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto; ctx.idle(F.pista);
     };
     step();
   },

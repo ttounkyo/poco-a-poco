@@ -24,7 +24,7 @@ Object.assign(TAREAS, {
       const F = fichas(ctx, { ks: [ok, ...otras], ok, y: 122, gap,
         pone: () => { hueco.setAttribute("fill", "#fff"); hueco.removeAttribute("stroke-dasharray"); drawGlyph(svg, ok, xs[at], top, H, "plain", INK, { w: 9 }); },
         bien: () => { ctx.say(w); r++; ctx.next(r, 3, step); } });
-      ctx.on = F; ctx.sig = F.sig; ctx.idle(F.pista);
+      ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto; ctx.idle(F.pista);
       ctx.repeat = `¿Qué letra falta? Di el nombre del dibujo y toca ${que}. ${w}.`;
       if (r) ctx.say(w); else ctx.first = ctx.repeat;
     };
@@ -107,9 +107,54 @@ Object.assign(TAREAS, {
       vistas.add(ch);
       glyph(svg, ch, 92, 6, 50, 10);
       const F = fichas(ctx, { ks: ops, ok, y: 76, tw: n === 3 ? 52 : 42, th: 56, bien: () => { ctx.say(nombre(ok)); r++; ctx.next(r, 3, step, 1400); } });
-      ctx.on = F; ctx.sig = F.sig; ctx.idle(F.pista);
+      ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto; ctx.idle(F.pista);
       ctx.repeat = `¿Cuál empieza por la ${LETRA[ch]}? Di el nombre de cada dibujo y toca el que empieza por la ${LETRA[ch]}.`;
       if (r) ctx.say(`¿Cuál empieza por la ${LETRA[ch]}?`); else ctx.first = ctx.repeat;
+    };
+    step();
+  }
+});
+
+// El camino a leer: de la letra a la sílaba, y de la sílaba a la palabra
+Object.assign(TAREAS, {
+  // ¿Por qué sílaba empieza? Un dibujo y tres sílabas: se toca la suya (SILABAS, en datos/cosas.js)
+  silaba(ctx, s) {
+    const { svg } = ctx, L = ctx.nivel, pool = s.icons.filter(k => SILABAS[k]), todas = [...new Set(pool.map(k => SILABAS[k]))], vistas = new Set();
+    ctx.view(184, 150);
+    let r = 0;
+    const step = () => {
+      clear(svg);
+      const nuevas = pool.filter(k => !vistas.has(SILABAS[k])), k = ctx.uno(nuevas.length ? nuevas : pool), ok = SILABAS[k];
+      vistas.add(ok);
+      // Nivel 1: las otras sílabas empiezan por otra letra. Después pueden empezar igual (PA, PE), que obliga a fijarse en la vocal
+      const otras = ctx.coge(todas.filter(x => x !== ok && (L > 1 || x[0] !== ok[0])), L === 3 ? 3 : 2);
+      use(svg, k, 62, 6, 60);
+      const F = fichas(ctx, { ks: [ok, ...otras], ok, y: 84, tw: L === 3 ? 42 : 52, th: 54, bien: () => { ctx.say(`${ok}, de ${nombre(k)}.`); r++; ctx.next(r, 3, step, 1500); } });
+      ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto; ctx.idle(F.pista);
+      ctx.repeat = `${s.say} ${nombre(k)}.`;
+      if (r) ctx.say(nombre(k)); else ctx.first = ctx.repeat;
+    };
+    step();
+  },
+
+  // Lee y toca: una palabra escrita y tres o cuatro dibujos; se toca el de la palabra. La voz no la dice hasta que acierta
+  // y, si se atasca o pide ayuda al compañero, se la dice: mejor oírla que quedarse parado
+  lee(ctx, s) {
+    const { svg } = ctx, L = ctx.nivel, n = L === 1 ? 3 : 4, cortas = s.words.filter(k => [...palabra(k)].length <= [4, 6, 9][L - 1]);
+    const palabras = ctx.coge(cortas.length >= 3 ? cortas : s.words, 3);
+    ctx.view(184, 150);
+    let r = 0;
+    const step = () => {
+      clear(svg);
+      const ok = palabras[r], w = palabra(ok), H = Math.min(34, 170 * 100 / wordWidth(w, 100));
+      drawWord(svg, w, (184 - wordWidth(w, H)) / 2, 14 + (34 - H) / 2, H, "plain", INK, { w: 9 });
+      // Nivel 1: los otros dibujos empiezan por otra letra. Después pueden empezar igual: hay que leer más que la primera
+      const otros = ctx.coge(s.words.filter(k => k !== ok && palabra(k) !== w && (L > 1 || inicial(k) !== inicial(ok))), n - 1);
+      const F = fichas(ctx, { ks: [ok, ...otros], ok, y: 82, tw: n === 3 ? 52 : 42, th: 56, bien: () => { ctx.say(w); r++; ctx.next(r, 3, step, 1400); } });
+      ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto;
+      ctx.idle(() => { F.pista(); if (!F.busy()) ctx.say(w); });
+      ctx.repeat = s.say;
+      if (!r) ctx.first = s.say;
     };
     step();
   }

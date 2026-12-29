@@ -14,7 +14,7 @@ const centro = b => [[b.x + b.w / 2, b.y + b.h / 2]];
 const clear = node => { while (node.firstChild) node.removeChild(node.firstChild); };
 const vis = (node, on) => node.setAttribute("visibility", on ? "visible" : "hidden");
 function shuffle(list, rand) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const star = ok => ic("estrella", "st" + (ok ? " ok" : ""));
+const star = ok => ic("premio", "st" + (ok ? " ok" : "")); // «premio» es la estrella de lo hecho: sin color propio, se rellena al conseguirla
 const ARO = `<svg class="aro" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20"/></svg>`;
 
 // Botón que solo responde si se mantiene pulsado: para la guía y, si la familia lo pide, para volver

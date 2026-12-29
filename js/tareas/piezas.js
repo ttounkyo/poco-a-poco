@@ -6,7 +6,8 @@
 function tile(svg, k, x, y, w, h) {
   const g = el("g", { class: "ficha", "data-k": k }, svg);
   el("rect", { x, y, width: w, height: h, rx: 7, fill: "#fff", stroke: INK, "stroke-width": 1.1 }, g);
-  if (typeof k === "string" && k.length > 1) { const z = Math.min(w, h) * .78; use(g, k, x + (w - z) / 2, y + (h - z) / 2, z); }
+  if (ICONS[k]) { const z = Math.min(w, h) * .78; use(g, k, x + (w - z) / 2, y + (h - z) / 2, z); }
+  else if (typeof k === "string" && k.length > 1) { const H = Math.min(h * .46, (w - 9) * 100 / wordWidth(k, 100)); drawWord(g, k, x + (w - wordWidth(k, H)) / 2, y + (h - H) / 2, H, "plain", INK, { w: 10 }); } // una sílaba
   else { const H = h * .6; glyph(g, k, x + w / 2, y + (h - H) / 2, H, 10); }
   return { g, k, x, y, w, h };
 }
@@ -43,7 +44,9 @@ function fichas(ctx, o) {
     },
     cancel: () => { if (drag) { off(drag.t, 0, 0, true); drag = null; } },
     pista: () => { if (!busy && !drag) tiles.forEach(t => ctx.pulse(t.g)); },
-    sig: () => busy ? null : centro(tiles.find(t => t.k === o.ok))
+    sig: () => busy ? null : centro(tiles.find(t => t.k === o.ok)),
+    // Para enseñar cómo se juega sin decir la respuesta: el dedo pasa por todas las fichas
+    gesto: () => busy ? null : tiles.map(t => [t.x + t.w / 2, t.y + t.h / 2])
   };
 }
 // Tres o cuatro números seguidos entre los que está el que toca, que no siempre es el del medio
