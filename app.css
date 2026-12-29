@@ -1,5 +1,5 @@
 /* App «Poco a poco»: la misma hoja tranquila que en papel, a pantalla completa. */
-:root { --ink: #26283b; --mute: #666b80; --grey: #9aa0b4; --soft: #eff0f4; --line: #dcdfe8; --green: #3fa66b; --paper: #fbfaf6; color-scheme: light; }
+:root { --tema: #1f7fc0; --tinte: #cfe6f7; --ink: #26283b; --mute: #666b80; --grey: #9aa0b4; --soft: #eff0f4; --line: #dcdfe8; --green: #3fa66b; --paper: #fbfaf6; color-scheme: light; }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 html, body { height: 100%; margin: 0; }
@@ -17,29 +17,41 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 
 /* Portada (los cuadernos) y portada de cada cuaderno (sus ratos) */
 .inicio { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 16px; }
-.marca { margin: 8px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
+.marca { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
+.marca h1 { margin: 0; font-size: clamp(20px, 3.6vmin, 30px); font-weight: 700; letter-spacing: .12em; color: var(--tema); }
+.yo { display: grid; place-items: center; border-radius: 50%; transition: transform .12s ease-out; }
+.yo:active { transform: scale(.94); }
+.yo .amigo { width: clamp(84px, 14vmin, 116px); height: clamp(84px, 14vmin, 116px); }
+/* Se acabó el tiempo de hoy: la portada descansa */
+.descanso .libro { opacity: .38; }
+.descanso .libro.hoy::before { display: none; }
 .libros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: min(100%, 680px); align-self: center; }
 .libro { position: relative; display: grid; justify-items: center; align-content: center; gap: 10px; padding: 24px 10px 20px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
-.libro:active { transform: scale(.97); background: var(--soft); }
+.libro:active { transform: scale(.97); background: var(--tinte); }
+.libro .sello, .portada > .sello { stroke: var(--tema); }
 .libro .sello { width: clamp(68px, 15vmin, 122px); height: clamp(68px, 15vmin, 122px); }
 .libro strong { font-size: clamp(19px, 3.6vmin, 30px); font-weight: 700; letter-spacing: .03em; line-height: 1.1; text-align: center; }
 .libro .st { width: 24px; height: 24px; }
 .portada { display: flex; align-items: center; gap: 22px; padding-top: 10px; }
-.atras { flex: none; display: grid; place-items: center; width: 68px; height: 68px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; transition: transform .12s ease-out, background-color .12s ease-out; }
+.atras { position: relative; flex: none; display: grid; place-items: center; width: 68px; height: 68px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; transition: transform .12s ease-out, background-color .12s ease-out; }
 .atras:active { transform: scale(.94); background: var(--soft); }
-.atras svg { width: 36px; height: 36px; fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.atras > svg:first-child { width: 36px; height: 36px; fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+/* Si hay que mantenerla pulsada, el borde es claro y el círculo oscuro se va cerrando encima */
+.atras.pulsado { border-color: var(--line); }
+.atras .aro { top: -3px; left: -3px; width: calc(100% + 6px); height: calc(100% + 6px); }
+.esquina { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(20px + env(safe-area-inset-left, 0px)); }
 .sello { flex: none; width: clamp(88px, 17vmin, 136px); height: clamp(88px, 17vmin, 136px); }
 .portada small, .move small, .sobre { font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
 .portada h1 { margin: 4px 0 0; font-size: clamp(38px, 8.4vmin, 76px); font-weight: 700; letter-spacing: .03em; line-height: 1; }
 .ratos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; width: min(100%, 600px); align-self: center; }
 .rato { position: relative; display: grid; justify-items: center; gap: 12px; padding: 20px 12px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
-.rato:active { transform: scale(.97); background: var(--soft); }
+.rato:active { transform: scale(.97); background: var(--tinte); }
 /* El punto verde dice dónde se empieza, igual que en las hojas */
 .rato.hoy::before, .libro.hoy::before { content: ""; position: absolute; top: -11px; left: -11px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); border: 4px solid var(--paper); }
 .num { width: auto; height: clamp(76px, 15vmin, 124px); }
 .par { display: flex; gap: 8px; }
 .st { width: 34px; height: 34px; stroke-width: 7; }
-.st.ok, .star.ok { fill: var(--ink); }
+.st.ok, .star.ok { fill: var(--tema); }
 .parati { position: relative; padding: 14px 20px 18px; font-size: 14px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
 .parati::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 9px; height: 3px; border-radius: 2px; background: var(--ink); transform: scaleX(0); transform-origin: left center; }
 .parati.held::after { transform: scaleX(1); transition: transform 1s linear; }
@@ -51,8 +63,6 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .oir { flex: none; display: grid; place-items: center; width: 68px; height: 68px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; transition: transform .12s ease-out, background-color .12s ease-out; }
 .oir .ic { width: 40px; height: 40px; stroke-width: 6; }
 .oir:active { transform: scale(.94); background: var(--soft); }
-.salir { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; }
-.salir .ic { width: 26px; height: 26px; stroke: var(--grey); stroke-width: 7; }
 .aro { position: absolute; top: 0; left: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; transform: rotate(-90deg); pointer-events: none; }
 .aro circle { stroke-dasharray: 126; stroke-dashoffset: 126; }
 .held .aro circle { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s linear; }
@@ -64,28 +74,74 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .steps i { display: grid; place-items: center; width: 46px; height: 46px; background: #fff; border: 3px solid var(--ink); border-radius: 10px; }
 .steps i.ok::after { content: ""; width: 24px; height: 13px; border: solid var(--ink); border-width: 0 0 5px 5px; transform: translateY(-3px) rotate(-45deg); }
 .star { width: 58px; height: 58px; stroke-width: 5; transition: fill .4s ease-out; }
+.steps i.ok::after { border-color: var(--green); animation: marca .35s ease-out; }
+@keyframes marca { 0% { transform: translateY(-3px) rotate(-45deg) scale(.2); } 60% { transform: translateY(-3px) rotate(-45deg) scale(1.3); } }
+
+/* El compañero: mira cómo va, se alegra cuando acierta y pone cara de «uy» cuando no */
+.amigo { flex: none; width: 82px; height: 82px; stroke-width: 3.2; animation: flota 3.2s ease-in-out infinite; }
+.amigo .casco { fill: #fff; transition: stroke .2s ease-out; }
+.amigo .piel * { fill: var(--tinte); transition: fill .2s ease-out; }
+.amigo .ojo { transform-box: fill-box; transform-origin: center; animation: parpadeo 4.4s infinite; }
+.amigo.bien .casco { stroke: var(--green); }
+.amigo.ups .casco { stroke: #e08a3c; }
+.amigo.ups .piel * { fill: #c3cbdc; }
+.amigo.foto.bien { border-color: var(--green); }
+.amigo.foto.ups { border-color: #e08a3c; filter: grayscale(.85); }
+@keyframes flota { 50% { transform: translateY(-3px); } }
+@keyframes parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.12); } }
+.amigo.foto { object-fit: cover; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+.amigo .c-bien, .amigo .c-ups, .amigo.bien .c-normal, .amigo.ups .c-normal { display: none; }
+.amigo.bien .c-bien, .amigo.ups .c-ups { display: inline; }
+.amigo.bien { animation: salta .6s ease-out; }
+.amigo.ups { animation: uy .6s ease-in-out; }
+.amigo.grande { width: clamp(110px, 22vmin, 170px); height: clamp(110px, 22vmin, 170px); }
+@keyframes salta { 30% { transform: translateY(-12px); } 60% { transform: translateY(0); } 80% { transform: translateY(-5px); } }
+@keyframes uy { 20% { transform: rotate(-10deg); } 50% { transform: rotate(8deg); } 80% { transform: rotate(-5deg) translateY(3px); } 100% { transform: translateY(3px); } }
+/* La marca verde del acierto, donde está el dedo */
+.acierto { position: fixed; z-index: 2; width: 64px; height: 64px; margin: -78px 0 0 -32px; border-radius: 50%; background: var(--green); pointer-events: none; animation: acierto .75s ease-out forwards; }
+.acierto::after { content: ""; position: absolute; left: 19px; top: 18px; width: 26px; height: 14px; border: solid #fff; border-width: 0 0 6px 6px; transform: rotate(-45deg); }
+@keyframes acierto { 0% { transform: scale(.3); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1) translateY(-14px); opacity: 0; } }
 
 /* Lo que pasa dentro del lienzo */
 .ficha { --k: 1.08; }
 .ficha.suelta { transition: transform .22s ease-out; }
 .relleno { opacity: 0; transition: opacity .7s ease-out; }
 .relleno.lleno { opacity: 1; }
-.no { animation: no .3s ease-out; }
-@keyframes no { 30% { transform: translateX(-2.4px); } 70% { transform: translateX(2.4px); } }
+.no { animation: no .45s ease-in-out; }
+@keyframes no { 15% { transform: translateX(-4px); opacity: .45; } 40% { transform: translateX(4px); } 65% { transform: translateX(-3px); opacity: .45; } 85% { transform: translateX(2px); } }
 .late { animation: late .7s ease-in-out; transform-box: fill-box; transform-origin: center; }
 @keyframes late { 50% { transform: scale(var(--k, 1.45)); } }
 
 /* Entre tareas («Ahora, los dos») y al acabar el rato */
-.pausa, .final { display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; }
+.pausa, .final { position: relative; display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; }
+.tiempo { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--line); }
+.tiempo i { display: block; height: 100%; background: var(--tema); transform-origin: left center; transition: transform 1s linear; }
+.parado .tiempo i { opacity: .35; }
+.hoja { position: relative; }
+/* Elegir compañero y color */
+.elige { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 18px; }
+.elige .portada { width: 100%; justify-content: center; position: relative; }
+.elige .portada .atras { position: absolute; left: 0; top: 10px; }
+.avatares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: min(100%, 560px); }
+.av { display: grid; place-items: center; padding: 14px; background: #fff; border: 3px solid var(--line); border-radius: 24px; transition: transform .12s ease-out; }
+.av:active { transform: scale(.95); }
+.av.si { border-color: var(--ink); background: var(--tinte); }
+.av .amigo { width: clamp(84px, 16vmin, 128px); height: clamp(84px, 16vmin, 128px); animation: none; }
+.colores { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding-bottom: 8px; }
+.tono { width: 68px; height: 68px; border-radius: 50%; background: var(--c); border: 6px solid var(--t); transition: transform .12s ease-out; }
+.tono:active { transform: scale(.92); }
+.tono.si { outline: 4px solid var(--ink); outline-offset: 4px; }
 .move { display: grid; gap: 12px; max-width: min(100%, 660px); padding: 30px 44px 34px; background: #fff; border: 3px dashed var(--ink); border-radius: 26px; }
 .move strong { font-size: clamp(36px, 8.4vmin, 72px); font-weight: 700; letter-spacing: .02em; line-height: 1.05; }
 .ya, .casa { position: relative; display: grid; place-items: center; width: 116px; height: 116px; background: var(--ink); border-radius: 50%; transition: transform .12s ease-out, opacity .3s ease-out; }
-.ya:disabled { opacity: .25; }
+.ya:disabled, .casa.espera { opacity: .25; }
 .ya:active, .casa:active { transform: scale(.95); }
 .ya svg, .casa svg { width: 54px; height: 54px; fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 .casa .aro { width: 100%; height: 100%; stroke: #fff; stroke-width: 3; }
 .final h1 { margin: 0; font-size: clamp(34px, 7.4vmin, 62px); font-weight: 700; letter-spacing: .03em; line-height: 1.05; }
 .final .st { width: 64px; height: 64px; stroke-width: 5; }
+.final .par { flex-wrap: wrap; justify-content: center; max-width: min(100%, 640px); }
+.final .muchas .st { width: 38px; height: 38px; }
 
 /* Para quien acompaña: un texto normal, que sí se desplaza. No se amplía con los dedos: al volver,
    las pantallas del niño se quedarían ampliadas y sin forma de reducirlas */
@@ -109,10 +165,19 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .log td:last-child { white-space: nowrap; color: var(--mute); }
 .nota { color: var(--mute); }
 .guia .borrar { margin-top: 18px; }
+.sabe { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 4px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sabe b { font-size: 17px; line-height: 1.3; }
+.sabe small { grid-column: 1 / -1; font-size: 15px; line-height: 1.4; color: var(--mute); }
+.nivel { display: block; height: 12px; border-radius: 6px; background: var(--soft); overflow: hidden; background-image: linear-gradient(90deg, transparent calc(33.3% - 1px), #fff calc(33.3% - 1px), #fff calc(33.3% + 1px), transparent calc(33.3% + 1px), transparent calc(66.6% - 1px), #fff calc(66.6% - 1px), #fff calc(66.6% + 1px), transparent calc(66.6% + 1px)); }
+.nivel i { display: block; height: 100%; background: var(--ink); mix-blend-mode: multiply; }
+.hoy { margin: 8px 0 10px; color: var(--mute); }
 .guia h3 { margin: 18px 0 8px; font-size: 16px; line-height: 1.3; }
 details h3:first-of-type { margin-top: 4px; }
 .opc { margin: 18px 0 0; padding: 0; border: 0; }
-.opc legend { padding: 0; font-size: 17px; font-weight: 700; }
+.opc legend, .opc .leg { margin: 0 0 4px; padding: 0; font-size: 17px; font-weight: 700; }
+.comp { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.boton { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 18px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.boton:active { background: var(--soft); }
 .opc label { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-right: 22px; font-size: 17px; }
 .opc input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
 details { border-top: 1px solid var(--line); }
@@ -135,6 +200,8 @@ details[open] { padding-bottom: 18px; }
   /* Lo que informa se queda: el círculo de mantener pulsado, el «no» y la pista */
   .held .aro circle { transition-duration: 1.4s !important; }
   .parati.held::after { transition-duration: 1s !important; }
-  .no { animation-duration: .3s !important; }
+  .no { animation-duration: .45s !important; }
+  .acierto { animation-duration: .75s !important; }
+  .amigo, .amigo .ojo { animation: none !important; }
   .late { animation-duration: .7s !important; }
 }
