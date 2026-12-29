@@ -17,6 +17,10 @@ const GLYPHS = {
   U: { W: 68, s: ["M8 4 L8 62 C 8 84, 20 96, 34 96 C 48 96, 60 84, 60 62 L60 4"] },
   // Vocal con tilde para escribir palabras: la rayita sobresale por encima de la caja y se pone al final
   "Á": { W: 72, top: 32, s: ["M36 4 L6 96", "M36 4 L66 96", "M17 64 L55 64", { d: "M50 -30 L42 -16", w: 9, q: 1 }], a: [[.3, .84], [.8], [.65], []] },
+  "É": { W: 58, top: 32, s: ["M8 4 L8 96", "M8 4 L52 4", "M8 50 L46 50", "M8 96 L52 96", { d: "M38 -30 L30 -16", w: 9, q: 1 }] },
+  "Í": { W: 28, top: 32, s: ["M14 4 L14 96", { d: "M20 -30 L12 -16", w: 9, q: 1 }] },
+  "Ú": { W: 68, top: 32, s: ["M8 4 L8 62 C 8 84, 20 96, 34 96 C 48 96, 60 84, 60 62 L60 4", { d: "M42 -30 L34 -16", w: 9, q: 1 }] },
+  "Ó": { W: 92, top: 32, s: ["M46 4 C 23.9 4, 6 24.6, 6 50 C 6 75.4, 23.9 96, 46 96 C 68.1 96, 86 75.4, 86 50 C 86 24.6, 68.1 4, 46 4", { d: "M58 -30 L50 -16", w: 9, q: 1 }] },
 
   // Primeras consonantes, de la más fácil de trazar a la más difícil
   L: { W: 58, s: ["M8 4 L8 96 L52 96"], a: [[.3, .82]] },

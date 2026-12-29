@@ -1,0 +1,392 @@
+// App «Poco a poco». Mirar bien y pensar: unir puntos, laberintos, unir parejas, el diferente, series, parejas de memoria, colorear y escuchar órdenes.
+"use strict";
+
+Object.assign(TAREAS, {
+  // Unir puntos en orden, arrastrando de uno a otro o tocándolos. Al cerrar, la figura se rellena.
+  dots(ctx, s) {
+    const { svg } = ctx, F = FIGURAS[ctx.otra(s.figs)], esp = ctx.rand() < .5;
+    // La misma figura tampoco sale igual: mira al otro lado, se recorre del revés o se empieza por otro punto
+    let P = F.pts.map(([x, y, o = {}]) => ({ x: esp ? 184 - x : x, y, i: o.i, l: o.l && [esp ? -o.l[0] : o.l[0], o.l[1]] }));
+    if (ctx.rand() < .5) P.reverse();
+    const k0 = ctx.ent(0, P.length - 1); P = [...P.slice(k0), ...P.slice(0, k0)];
+    const pts = P.map(p => [p.x, p.y]), n = pts.length, cx = esp ? 184 - F.c[0] : F.c[0], cy = F.c[1], total = n + 1;
+    // El lienzo se ajusta a la figura (y a sus números) para que salga lo más grande posible
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x1 = Math.min(...xs) - 17, y1 = Math.min(...ys) - 17;
+    ctx.view(Math.max(...xs) + 17 - x1, Math.max(...ys) + 17 - y1, y1, x1);
+    const fill = el("polygon", { points: pts.map(p => p.join()).join(" "), fill: F.fill || "#f7df86", stroke: "none", class: "relleno" }, svg);
+    if (F.pre) el("g", { fill: "none", stroke: INK, "stroke-width": .9, ...(esp ? { transform: "translate(184 0) scale(-1 1)" } : {}) }, svg).innerHTML = F.pre; // encima del relleno, para que no lo tape
+    const lines = el("g", { stroke: INK, "stroke-width": 1.6, "stroke-linecap": "round" }, svg);
+    const rubber = el("line", { stroke: GREY, "stroke-width": 1.2, "stroke-dasharray": "2.6 2.6", "stroke-linecap": "round", visibility: "hidden" }, svg);
+    const labs = [], marks = pts.map(([x, y], i) => {
+      const d = Math.hypot(x - cx, y - cy) || 1, k = P[i].i ? -1 : 1;
+      const [lx, ly] = P[i].l || [k * (x - cx) / d * 11, k * (y - cy) / d * 11];
+      labs[i] = [x + lx, y + ly]; glyph(svg, i + 1, x + lx, y + ly - 4, 8, 11);
+      return el("circle", { cx: x, cy: y, r: i ? 2.1 : 3.4, fill: i ? INK : GREEN, stroke: "none", "data-dot": i + 1 }, svg);
+    });
+    let k = 0; // a cuántos puntos se ha llegado
+    const hit = p => {
+      const t = pts[k % n];
+      if (Math.min(dist(p, t), dist(p, labs[k % n])) > ctx.tol()) return false; // tocar el número vale como tocar su punto
+      if (k) { const a = pts[k - 1]; el("line", { x1: a[0], y1: a[1], x2: t[0], y2: t[1] }, lines); }
+      k++;
+      // Al llegar al último número falta cerrar la figura: se dice y se señala, porque la frase del principio ya no se oye
+      if (k <= n) ctx.say(k === n ? `${NUM[k]}. Y vuelve al punto verde.` : NUM[k]);
+      if (k === n) ctx.pulse(marks[0]);
+      ctx.progress(k, total);
+      if (k === total) { vis(rubber, false); fill.classList.add("lleno"); ctx.done(); }
+      return true;
+    };
+    const band = p => {
+      if (!k || k >= total) return;
+      const a = pts[k - 1];
+      rubber.setAttribute("x1", a[0]); rubber.setAttribute("y1", a[1]); rubber.setAttribute("x2", p[0]); rubber.setAttribute("y2", p[1]); vis(rubber, true);
+    };
+    ctx.on = {
+      down: p => {
+        if (hit(p)) return true;
+        const j = pts.findIndex(q => dist(p, q) <= ctx.tol()); // ha tocado un punto, pero no el que sigue
+        if (j >= 0 && j !== k % n && k < total) ctx.no(marks[j]);
+        if (!k) return ctx.pulse(marks[0]);
+        band(p); return dist(p, pts[k - 1]) <= ctx.tol() * 1.5;
+      },
+      move: p => { hit(p); band(p); },
+      up: () => vis(rubber, false),
+      cancel: () => vis(rubber, false)
+    };
+    ctx.sig = () => k < total ? [pts[k % n]] : null;
+    ctx.idle(() => ctx.pulse(marks[k % n]));
+  },
+
+  // Laberinto de pasillos anchos, nuevo cada vez: se lleva el punto verde hasta el otro dibujo sin atravesar paredes.
+  // Por un pasillo sin salida se vuelve atrás por donde se vino.
+  maze(ctx, s) {
+    const { svg } = ctx, [cols, rows] = [[4, 3], [5, 4], [6, 5]][ctx.nivel - 1], C = Math.min(32, 140 / cols), w = cols * C, h = rows * C, x0 = (184 - w) / 2, y0 = 4;
+    ctx.view(184, h + 8);
+    const grid = () => Array.from({ length: rows }, () => Array(cols).fill(false)), seen = grid(), E = grid(), S = grid(), stack = [[0, 0]];
+    seen[0][0] = true;
+    while (stack.length) { // se va abriendo camino a casillas sin visitar: todas quedan unidas y hay un solo camino entre dos cualesquiera
+      const [c, r] = stack[stack.length - 1];
+      const nb = [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !seen[b][a]);
+      if (!nb.length) { stack.pop(); continue; }
+      const [a, b] = ctx.uno(nb);
+      if (a !== c) E[r][Math.min(a, c)] = true; else S[Math.min(b, r)][c] = true;
+      seen[b][a] = true; stack.push([a, b]);
+    }
+    const igual = (u, v) => u[0] === v[0] && u[1] === v[1];
+    // ¿Se puede pasar de una casilla a la de al lado?
+    const paso = ([c, r], [a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && (b === r ? Math.abs(a - c) === 1 && E[r][Math.min(a, c)] : a === c && Math.abs(b - r) === 1 && S[Math.min(b, r)][c]);
+    // El camino de una casilla a otra, las dos incluidas
+    const camino = (a, b) => {
+      const from = { [a]: null }, cola = [a];
+      while (cola.length) {
+        const u = cola.shift();
+        if (igual(u, b)) { const out = []; for (let v = u; v; v = from[v]) out.unshift(v); return out; }
+        for (const v of [[u[0] + 1, u[1]], [u[0] - 1, u[1]], [u[0], u[1] + 1], [u[0], u[1] - 1]]) if (paso(u, v) && !(v in from)) { from[v] = u; cola.push(v); }
+      }
+      return [];
+    };
+    const meta = [cols - 1, rows - 1], sol = camino([0, 0], meta), mid = ([c, r]) => [x0 + c * C + C / 2, y0 + r * C + C / 2], puerta = [x0, y0 + C / 2];
+    const route = el("polyline", { fill: "none", stroke: INK, "stroke-width": 3.2, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .28, points: "" }, svg);
+    let d = `M${x0} ${y0}H${x0 + w}V${y0 + h - C}M${x0 + w} ${y0 + h}H${x0}V${y0 + C}`;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (c < cols - 1 && !E[r][c]) d += `M${x0 + (c + 1) * C} ${y0 + r * C}v${C}`;
+      if (r < rows - 1 && !S[r][c]) d += `M${x0 + c * C} ${y0 + (r + 1) * C}h${C}`;
+    }
+    el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.4, "stroke-linecap": "round" }, svg);
+    const uno = v => Array.isArray(v) ? ctx.uno(v) : v, sale = uno(s.from), llega = uno(Array.isArray(s.to) ? s.to.filter(k => k !== sale) : s.to);
+    use(svg, sale, x0 - 22, y0 + (C - 18) / 2, 18); use(svg, llega, x0 + w + 4, y0 + h - C + (C - 18) / 2, 18);
+    ctx.first = ctx.repeat = `Laberinto. Lleva ${dicho(sale)} hasta ${dicho(llega)}: arrastra el punto verde por los pasillos, sin atravesar las paredes.`;
+    const dot = el("circle", { r: 4.6, fill: GREEN, stroke: "#fff", "stroke-width": 1.2 }, svg);
+    let path = [], on = false; // path: las casillas recorridas desde la entrada
+    const head = () => path.length ? mid(path[path.length - 1]) : puerta;
+    const pinta = () => {
+      const fin = path.length && igual(path[path.length - 1], meta);
+      route.setAttribute("points", [puerta, ...path.map(mid), ...(fin ? [[x0 + w, y0 + h - C / 2]] : [])].map(q => q.join()).join(" "));
+      const [x, y] = head(); dot.setAttribute("cx", x); dot.setAttribute("cy", y);
+    };
+    // Mover el punto a la casilla del dedo si está a tres pasos o menos por los pasillos; volver sobre lo andado lo deshace
+    const ir = (p, tap) => {
+      const c = Math.floor((p[0] - x0) / C), r = Math.floor((p[1] - y0) / C);
+      if (c < 0 || r < 0 || c >= cols || r >= rows) return false;
+      const m = mid([c, r]);
+      if (!tap && (Math.abs(p[0] - m[0]) > C * .4 || Math.abs(p[1] - m[1]) > C * .4)) return false; // al arrastrar hay que entrar bien en la casilla
+      const tramo = path.length ? camino(path[path.length - 1], [c, r]).slice(1) : camino([0, 0], [c, r]);
+      if (tramo.length > 3 && path.length && dist(m, mid(path[path.length - 1])) < C * 1.1) ctx.ups(); // la casilla de al lado, pero hay pared
+      if (!tramo.length || tramo.length > 3) return false;
+      for (const v of tramo) { const prev = path[path.length - 2]; if (prev && igual(prev, v)) path.pop(); else path.push(v); }
+      let k = 0; while (k < path.length && k < sol.length && igual(path[k], sol[k])) k++;
+      pinta(); ctx.progress(k, sol.length);
+      if (igual(path[path.length - 1], meta)) { on = false; vis(dot, false); ctx.done(); }
+      return true;
+    };
+    ctx.on = {
+      down: p => { const cerca = dist(p, head()) <= ctx.tol() * 1.6; on = ir(p, true) || cerca; if (!on) ctx.pulse(dot); return on; },
+      move: p => { if (on) ir(p, false); },
+      up: () => { on = false; },
+      cancel: () => { on = false; }
+    };
+    ctx.sig = () => [head(), ...camino(path.length ? path[path.length - 1] : [0, 0], meta).slice(path.length ? 1 : 0).map(mid)];
+    ctx.idle(() => ctx.pulse(dot));
+    pinta();
+  },
+
+  // Unir cada cosa de la izquierda con la suya de la derecha: se arrastra el dedo de una a otra o se tocan las dos.
+  // de: "igual" (el mismo dibujo; desde el nivel 2, su sombra), "sombra", "letra" (la inicial) o "cantidad" (un número y su grupo)
+  match(ctx, s) {
+    const { svg } = ctx, L = ctx.nivel, ys = [31, 93, 155];
+    let pares, dice;
+    if (s.de === "letra") { pares = distintas(ctx, s.icons, 3).map(k => [k, inicial(k)]); dice = par => nombre(par[0]); }
+    else if (s.de === "cantidad") { const icon = ctx.uno(s.icons); pares = ctx.coge([[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]][L - 1], 3).map(n => [n, { i: icon, n }]); dice = par => cuantos(par[0], icon); }
+    else { const negro = s.de === "sombra" || L > 1; pares = ctx.coge(s.icons, 3).map(k => [negro ? { i: k, negro } : k, k]); dice = par => nombre(par[1]); }
+    ctx.view(184, 186);
+    const izq = ctx.baraja([0, 1, 2]);
+    let der; do der = ctx.baraja([0, 1, 2]); while (der.every((p, r) => p === izq[r])); // que no queden todos enfrente del suyo
+    const lines = el("g", { stroke: INK, "stroke-width": 1.8, "stroke-linecap": "round" }, svg);
+    const rubber = el("line", { stroke: GREY, "stroke-width": 1.4, "stroke-dasharray": "2.6 2.6", "stroke-linecap": "round", visibility: "hidden" }, svg);
+    const pon = (it, cx, cy) => {
+      const g = el("g", { style: "--k:1.1" }, svg);
+      if (it && it.negro) use(el("g", { fill: INK }, g), it.i, cx - 20, cy - 20, 40); else put(g, it, cx, cy, it && it.n ? 50 : 40);
+      return g;
+    };
+    const items = [];
+    [izq, der].forEach((orden, lado) => orden.forEach((par, r) => {
+      const cx = lado ? 154 : 30, cy = ys[r], dx = lado ? 122 : 62;
+      el("circle", { cx: dx, cy, r: 2.2, fill: INK, stroke: "none" }, svg);
+      const ring = el("rect", { x: cx - 28, y: cy - 28, width: 56, height: 56, rx: 9, fill: "none", stroke: INK, "stroke-width": 1.3, "stroke-dasharray": "4 3.4", visibility: "hidden" }, svg);
+      items.push({ lado, par, ring, g: pon(pares[par][lado], cx, cy), c: [cx, cy], dot: [dx, cy], x: lado ? 114 : 0, y: cy - 30, w: 70, h: 60, done: false });
+    }));
+    let a = null, sel = null, n = 0; // a: de dónde sale la raya mientras se arrastra; sel: lo que se ha tocado y espera pareja
+    const marca = t => items.forEach(o => vis(o.ring, o === t));
+    const libre = p => items.find(t => !t.done && inBox(p, t));
+    const goma = p => { rubber.setAttribute("x1", a.dot[0]); rubber.setAttribute("y1", a.dot[1]); rubber.setAttribute("x2", p[0]); rubber.setAttribute("y2", p[1]); vis(rubber, true); };
+    const une = (u, v) => {
+      marca(null);
+      if (u.par !== v.par) return ctx.no(v.g);
+      u.done = v.done = true; n++;
+      el("line", { x1: u.dot[0], y1: u.dot[1], x2: v.dot[0], y2: v.dot[1] }, lines);
+      ctx.say(dice(pares[u.par])); ctx.progress(n, 3);
+      if (n === 3) later(ctx.done, 900); // que se oiga la última palabra antes del «¡muy bien!»
+    };
+    ctx.on = {
+      down: p => {
+        const t = libre(p);
+        if (!t) return;
+        if (sel && sel.lado !== t.lado) { const u = sel; sel = null; une(u, t); return; }
+        sel = null; marca(t); a = t; goma(p);
+        return true;
+      },
+      move: p => { if (a) goma(p); },
+      up: p => {
+        if (!a) return;
+        const u = a, t = libre(p); a = null; vis(rubber, false);
+        if (t && t.lado !== u.lado) return une(u, t);
+        if (t === u) { sel = u; return; } // un toque: se queda elegida y espera a que toque su pareja
+        marca(null);
+      },
+      cancel: () => { a = sel = null; marca(null); vis(rubber, false); }
+    };
+    ctx.sig = () => { const u = items.find(t => !t.done && !t.lado); return u ? [u.c, items.find(t => t.lado && t.par === u.par).c] : null; };
+    ctx.idle(() => { const u = sel || items.find(t => !t.done && !t.lado); if (u) ctx.pulse(u.g); });
+  },
+
+  // Una fila de cinco: se toca el diferente, el más grande o la letra que se busca (todas las veces que salga)
+  rows5(ctx, s) {
+    const { svg } = ctx, L = ctx.nivel, letra = s.de === "letra" ? ctx.otra([...s.letters]) : "";
+    const PARES = ["CG", "OQ", "EF", "MN", "PR", "UV", "17", "69", "38"]; // letras y cifras que se parecen
+    const T = { grande: ["TOCA EL MÁS GRANDE", "Ahora toca el más grande."], pequeno: ["TOCA EL MÁS PEQUEÑO", "Ahora toca el más pequeño."] };
+    ctx.view(184, 76);
+    if (letra) { ctx.titulo(`TOCA LA ${letra}`); ctx.first = ctx.repeat = `Busca la letra ${LETRA[letra]} y tócala todas las veces que salga.`; }
+    let r = 0, antes = s.de;
+    const step = () => {
+      clear(svg);
+      const de = s.de === "grande" && L === 3 && r && ctx.rand() < .5 ? "pequeno" : s.de; // en el nivel 3, a veces se pide el más pequeño
+      let row, want;
+      if (de === "diferente") {
+        const [a, b] = s.dibujos || L === 1 || (L === 2 && !r) ? ctx.coge(s.icons, 2) : ctx.baraja([...ctx.uno(PARES)]), at = ctx.ent(0, 4);
+        row = Array(5).fill(a); row[at] = b; want = [at];
+      } else if (de === "letra") {
+        const otras = otrasLetras(letra, L); want = ctx.coge([0, 1, 2, 3, 4], L === 1 ? ctx.ent(1, 2) : ctx.ent(2, 3));
+        row = [0, 1, 2, 3, 4].map(i => want.includes(i) ? letra : ctx.uno(otras));
+      } else {
+        const icon = ctx.uno(s.icons), sc = ctx.baraja(L === 1 ? [.45, .58, .72, .86, 1] : [.6, .7, .8, .9, 1]);
+        row = sc.map(x => ({ i: icon, s: x })); want = [sc.indexOf(de === "grande" ? 1 : Math.min(...sc))];
+        if (de !== antes) { antes = de; ctx.titulo(T[de][0]); ctx.say(T[de][1]); ctx.repeat = T[de][1]; }
+      }
+      const its = row.map((it, i) => {
+        const cx = 18.4 + i * 36.8, g = el("g", { style: "--k:1.12" }, svg);
+        put(g, it, cx, 38, typeof it === "object" ? 34 : 28);
+        return { g, cx, x: cx - 18.4, y: 4, w: 36.8, h: 68, ok: want.includes(i), done: false };
+      });
+      let n = 0, busy = false;
+      ctx.on = { down: p => {
+        if (busy) return;
+        const t = its.find(t => inBox(p, t));
+        if (!t || t.done) return;
+        if (!t.ok) return ctx.no(t.g);
+        t.done = true; el("circle", { cx: t.cx, cy: 38, r: 17.6, fill: "none", stroke: INK, "stroke-width": 1.5 }, svg);
+        if (++n < want.length) return;
+        busy = true; r++; ctx.next(r, 3, step);
+      } };
+      ctx.sig = () => busy ? null : [[its.find(t => t.ok && !t.done).cx, 38]];
+      ctx.idle(() => { if (!busy) its.forEach(t => { if (!t.done) ctx.pulse(t.g); }); });
+    };
+    step();
+  },
+
+  // Series: cinco dibujos que se repiten con un orden y un hueco al final. Se toca el que sigue o se arrastra al hueco.
+  series(ctx, s) {
+    const { svg } = ctx, L = ctx.nivel, MODOS = [["AB"], ["AB", "AAB", "ABB"], ["AAB", "ABB", "ABC", "AABB"]][L - 1];
+    ctx.view(184, 118);
+    let r = 0;
+    const step = () => {
+      clear(svg);
+      const m = ctx.uno(MODOS), ics = ctx.coge(s.icons, 3), seq = Array.from({ length: 6 }, (_, i) => ics[m.charCodeAt(i % m.length) - 65]), ok = seq[5];
+      seq.slice(0, 5).forEach((k, i) => use(svg, k, 5 + i * 29.5, 8, 26));
+      const gap = { x: 151.5, y: 6, w: 29, h: 30 };
+      const hueco = el("rect", { x: gap.x, y: gap.y, width: gap.w, height: gap.h, rx: 4, fill: SOFT, stroke: GREY, "stroke-width": .7, "stroke-dasharray": "2.6 2.2" }, svg);
+      // En el nivel 1 se elige entre los dos de la serie; después hay siempre tres, uno de ellos de sobra
+      const F = fichas(ctx, { ks: L === 1 ? ics.slice(0, 2) : ics, ok, y: 60, gap,
+        pone: () => { hueco.setAttribute("fill", "#fff"); hueco.removeAttribute("stroke-dasharray"); use(svg, ok, 153, 8, 26); },
+        bien: () => { r++; ctx.next(r, 3, step); } });
+      ctx.on = F; ctx.sig = F.sig; ctx.idle(F.pista);
+      const fila = `${seq.slice(0, 5).map(nombre).join(", ")}…`;
+      ctx.repeat = `${s.say} ${fila}`;
+      if (r) ctx.say(fila); else ctx.first = ctx.repeat;
+    };
+    step();
+  },
+
+  // Parejas. Tres maneras, de menos a más memoria:
+  //   de: "vista" — las tarjetas están a la vista y se pide una pareja: es mirar bien y fijarse en los detalles;
+  //   de: "dicho" — boca abajo, y se pide una pareja: solo se quedan a la vista las de esa pareja;
+  //   sin `de`   — las de siempre: boca abajo, se tocan dos y, si son iguales, se quedan a la vista.
+  // Nivel 1, ocho tarjetas; después, doce. En las tarjetas puede haber dibujos, letras o cifras.
+  // La pareja que se pide la dice la voz y además se ve siempre arriba, en una tarjeta con el borde verde: sin eso, quien no la
+  // oye no sabe cuál toca. Boca abajo, levantar una tarjeta que no es no cuenta como fallo (hay que mirar para encontrarlas):
+  // se enseña un momento y se vuelve a esconder. A la vista sí, porque ahí se ve lo que se toca.
+  memo(ctx, s) {
+    const { svg } = ctx, L = ctx.nivel, vista = s.de === "vista", guiado = vista || s.de === "dicho";
+    const np = Math.min([4, 6, 6][L - 1], s.icons.length), cols = 4, filas = Math.ceil(2 * np / cols), cw = 40, ch = cw * 1.12, gx = (184 - cols * cw) / (cols + 1), gy = 8;
+    const claves = ctx.coge(s.icons, np), orden = ctx.baraja(claves); // orden: en cuál se van pidiendo
+    const arriba = guiado ? 42 : 0, meta = el("g", { style: "--k:1.18" }, svg); // arriba: el sitio de la tarjeta que dice qué pareja se busca
+    ctx.view(184, arriba + filas * (ch + gy) + gy);
+    const cards = ctx.baraja(claves.flatMap(k => [k, k])).map((k, i) => {
+      const x = gx + (i % cols) * (cw + gx), y = arriba + gy + Math.floor(i / cols) * (ch + gy), g = el("g", { style: "--k:1.06" }, svg);
+      const bg = el("rect", { x, y, width: cw, height: ch, rx: 6, fill: vista ? "#fff" : SOFT, stroke: INK, "stroke-width": 1.1 }, g), face = el("g", { visibility: vista ? "visible" : "hidden" }, g);
+      put(face, k, x + cw / 2, y + ch / 2, cw * .74);
+      return { k, g, bg, face, x, y, w: cw, h: ch, open: false, done: false };
+    });
+    let abiertas = [], hechas = 0, id = 0;
+    // Dar la vuelta a una tarjeta; si están a la vista, darle la vuelta es dejarla marcada
+    const gira = (c, on) => { c.open = on; if (vista) c.bg.setAttribute("fill", on ? SEEN : "#fff"); else { vis(c.face, on); c.bg.setAttribute("fill", on ? "#fff" : SOFT); } };
+    const cierra = () => { clearTimeout(id); abiertas.forEach(c => gira(c, false)); abiertas = []; };
+    const pide = primera => {
+      if (hechas >= np) return; // si acabó la última pareja antes de que tocara pedir otra, ya no hay nada que pedir
+      const k = orden[hechas], t = `Busca ${losDos(k)}.`;
+      clear(meta); el("rect", { x: 74, y: 5, width: 36, height: 36, rx: 6, fill: "#fff", stroke: GREEN, "stroke-width": 2 }, meta); put(meta, k, 92, 23, 27);
+      ctx.repeat = t; ctx.orden(t);
+      if (primera === true) ctx.first = `Mira la tarjeta de arriba. ${t}`; else { ctx.say(`Ahora, ${losDos(k)}.`); ctx.pulse(meta); }
+    };
+    ctx.on = { down: p => {
+      const c = cards.find(c => !c.done && !c.open && inBox(p, c));
+      if (!c) return;
+      if (abiertas.length === 2 || (guiado && abiertas.length && abiertas[0].k !== orden[hechas])) cierra(); // si no espera a que se escondan, se esconden al tocar otra
+      gira(c, true); abiertas.push(c);
+      // Con pareja pedida, una tarjeta que no es se enseña un momento y se vuelve a esconder. Solo es un fallo si estaba a la vista
+      if (guiado && c.k !== orden[hechas]) { if (vista) ctx.no(c.g); id = later(cierra, vista ? 500 : 1300); return; }
+      if (abiertas.length < 2) return;
+      const [a, b] = abiertas;
+      if (a.k !== b.k) { ctx.ups(); id = later(cierra, 1200); return; }
+      abiertas = []; a.done = b.done = true; hechas++;
+      [a, b].forEach(c => { c.bg.setAttribute("stroke-width", 2.2); c.bg.setAttribute("fill", "#fff"); if (vista) c.g.setAttribute("opacity", .32); });
+      if (!guiado) ctx.say(llama(a.k));
+      ctx.progress(hechas, np);
+      if (hechas === np) { clear(meta); return later(ctx.done, 900); }
+      if (guiado) later(pide, 700);
+    } };
+    ctx.sig = () => {
+      if (hechas >= np) return null;
+      const libre = c => !c.done && !c.open, sigue = abiertas.length === 1 && (!guiado || abiertas[0].k === orden[hechas]);
+      const c = sigue ? cards.find(c => c !== abiertas[0] && c.k === abiertas[0].k) : cards.find(c => libre(c) && (!guiado || c.k === orden[hechas]));
+      return c ? centro(c) : null;
+    };
+    // Si se queda parado: con pareja pedida late la tarjeta de arriba, que es la que dice qué buscar; si no, las que quedan
+    ctx.idle(() => { if (guiado) ctx.pulse(meta); else cards.forEach(c => { if (!c.done && !c.open) ctx.pulse(c.g); }); });
+    if (guiado) pide(true);
+  },
+
+  // Colorear según el número: se toca un color y después las formas que llevan su número.
+  // Qué número le toca a cada color se sortea: hay que mirar la clave cada vez.
+  colorkey(ctx, s) {
+    const { svg } = ctx, E = ESCENAS[ctx.otra(s.scenes)], orden = ctx.baraja(E.key.map((_, i) => i)), num = c => orden.indexOf(c - 1) + 1;
+    ctx.view(184, E.h + 42, -42);
+    const pal = el("g", { style: "--k:1.12" }, svg);
+    const sw = orden.map((ci, i) => {
+      const cx = 184 * (i + .5) / orden.length + 8, cy = -23;
+      glyph(pal, i + 1, cx - 24, cy - 7, 14, 11);
+      const ring = el("circle", { cx, cy, r: 14.6, fill: "none", stroke: INK, "stroke-width": 1.7, visibility: "hidden" }, pal);
+      el("circle", { cx, cy, r: 11, fill: E.key[ci], stroke: INK, "stroke-width": .8, "data-color": i + 1 }, pal);
+      return { k: i + 1, ring, x: cx - 32, y: cy - 18, w: 50, h: 36 };
+    });
+    el("g", { fill: "none", stroke: INK, "stroke-width": .9 }, svg).innerHTML = E.extra || "";
+    const parts = E.parts.map(([c, shape, lx, ly, lH = 9]) => {
+      const g = el("g", { fill: "#fff", stroke: INK, "stroke-width": .9, "data-part": num(c) }, svg); g.innerHTML = shape;
+      return { k: num(c), g, lx, ly, lH, done: false };
+    });
+    el("g", { fill: "none", stroke: INK, "stroke-width": .9, "pointer-events": "none" }, svg).innerHTML = E.sobre || "";
+    // Los números, encima de todo, para que no los tape la forma de al lado
+    parts.forEach(t => { t.lab = el("g", { "pointer-events": "none" }, svg); glyph(t.lab, t.k, t.lx, t.ly - t.lH / 2, t.lH, 10); });
+    // La parte que hay bajo el dedo, empezando por la de encima. Una parte puede ser varias formas o llevar su propio giro:
+    // cada forma se prueba en sus propias coordenadas.
+    const under = e => {
+      const list = [...parts].reverse();
+      if (!SVGGeometryElement.prototype.isPointInFill) { const hit = document.elementFromPoint(e.clientX, e.clientY); return list.find(t => t.g.contains(hit)); }
+      return list.find(t => [...t.g.querySelectorAll("path,circle,ellipse,rect,polygon")].some(n => { const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return n.isPointInFill(q.matrixTransform(n.getScreenCTM().inverse())); }));
+    };
+    let cur = 0;
+    ctx.on = { down: (p, e) => {
+      const w = sw.find(w => inBox(p, w));
+      if (w) { cur = w.k; sw.forEach(o => vis(o.ring, o === w)); return; }
+      const part = under(e);
+      if (!part || part.done) return;
+      if (!cur) return ctx.pulse(pal);
+      if (cur !== part.k) return ctx.no(part.g);
+      part.done = true; part.g.setAttribute("fill", E.key[orden[cur - 1]]); vis(part.lab, false);
+      ctx.progress(sw.filter(w => parts.every(t => t.k !== w.k || t.done)).length, sw.length);
+      if (parts.every(t => t.done)) ctx.done();
+    } };
+    ctx.sig = () => { const t = parts.find(t => !t.done); return !t ? null : cur !== t.k ? centro(sw[t.k - 1]) : [[t.lx, t.ly]]; };
+    ctx.idle(() => { const t = cur && parts.find(t => !t.done && t.k === cur); ctx.pulse(t ? t.lab : pal); });
+  },
+
+  // Seis dibujos y tres órdenes que dice la voz (o lee el adulto): se tocan en el orden que se ha oído.
+  // Las órdenes se inventan cada vez; con el nivel tienen más pasos.
+  listen(ctx, s) {
+    const { svg } = ctx, icons = ctx.coge(s.icons, 6);
+    const orders = [[1, 2, 2], [2, 2, 3], [2, 3, 3]][ctx.nivel - 1].map(n => { const want = ctx.coge(icons, n); return { want, say: `Toca ${want.map(dicho).join(n === 2 ? " y después " : ", después ")}.` }; });
+    ctx.view(184, 128);
+    const zs = icons.map((name, i) => {
+      const x = 8 + (i % 3) * 60, y = 4 + Math.floor(i / 3) * 62, g = el("g", { "data-icon": name }, svg);
+      put(g, name, x + 28, y + 28, 46);
+      return { name, g, x, y, w: 56, h: 56, ring: el("circle", { cx: x + 28, cy: y + 28, r: 29, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-dasharray": "5 4", visibility: "hidden" }, g) };
+    });
+    let o = 0, k = 0, busy = false, avisos = 0;
+    const give = first => { const t = orders[o].say; avisos = 0; ctx.repeat = t; ctx.orden(t); if (first) ctx.first = `${s.say} ${t}`; else ctx.say(t); };
+    ctx.on = { down: p => {
+      if (busy) return;
+      const z = zs.find(z => inBox(p, z)), want = orders[o].want;
+      if (!z || want.slice(0, k).includes(z.name)) return; // los que ya ha tocado en esta orden ni cuentan ni dicen que no
+      if (z.name !== want[k]) { ctx.no(z.g); return; }
+      vis(z.ring, true); k++;
+      if (k < want.length) return;
+      busy = true; o++; k = 0;
+      ctx.progress(o, orders.length);
+      if (o === orders.length) return later(ctx.done, 450);
+      later(() => { zs.forEach(z => vis(z.ring, false)); busy = false; give(); }, 1300);
+    } };
+    ctx.sig = () => busy ? null : centro(zs.find(z => z.name === orders[o].want[k]));
+    // Si pasa un buen rato sin acertar, la orden se repite una sola vez; para oírla más veces está la oreja
+    ctx.idle(() => { if (!busy && ++avisos === 2) ctx.say(ctx.repeat); });
+    give(true);
+  }
+});

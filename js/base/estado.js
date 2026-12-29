@@ -1,0 +1,39 @@
+// App «Poco a poco». Lo que se apunta, que se queda en el aparato: lo hecho, los ajustes y el tiempo de juego del día.
+"use strict";
+
+// ---------- Lo que se apunta: se queda en el aparato ----------
+// hechas: cuántas veces y cuándo se ha hecho cada tarea; ult: qué salió la última vez, para que no repita;
+// nivel: 0 (sube solo) o 1, 2, 3 (fijo); rato: cuántas tareas seguidas hay antes de «Ahora, los dos»;
+// volver: la flecha de volver vale con un toque o hay que mantenerla pulsada; tiempo: minutos de juego al día (0, sin límite);
+// uso: lo jugado hoy, en segundos, y los minutos de más que ha dado la familia; avatar y tema: el compañero y el color que ha elegido el niño
+const st = { voz: true, texto: false, hechas: {}, ult: {}, nivel: 0, rato: 4, volver: "toque", tiempo: 10, uso: {}, fuera: {}, avatar: "perro", tema: "mar", v: 0 };
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* sin permiso para guardar se juega igual */ }
+const esObjeto = v => !!v && typeof v === "object" && !Array.isArray(v);
+if (!esObjeto(st.hechas)) st.hechas = {}; // si lo guardado viene dañado, se empieza de cero
+if (!esObjeto(st.ult)) st.ult = {};
+if (![0, 1, 2, 3].includes(st.nivel)) st.nivel = 0;
+if (st.v !== 3) { st.v = 3; st.rato = 4; } // desde la versión con tiempo de juego, las tareas van de cuatro en cuatro salvo que la familia lo cambie
+if (![2, 3, 4].includes(st.rato)) st.rato = 4;
+if (![0, 5, 10, 15, 20].includes(st.tiempo)) st.tiempo = 10;
+if (!esObjeto(st.uso)) st.uso = {};
+if (!esObjeto(st.fuera)) st.fuera = {};
+if (!["toque", "pulsado"].includes(st.volver)) st.volver = "toque";
+// La foto que la familia pone de compañero se guarda aparte y tampoco sale del aparato
+let foto = null;
+try { const f = localStorage.getItem(KEY + "-foto"); if (f && f.startsWith("data:image/")) foto = f; } catch (e) { /* sin foto */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ídem */ } };
+// El tiempo de juego es por día (el de aquí, no el de Greenwich): al cambiar de día, la cuenta empieza de cero
+const hoyDia = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
+const usoHoy = () => { const d = hoyDia(); if (st.uso.dia !== d || !(st.uso.seg >= 0)) st.uso = { dia: d, seg: 0, extra: 0 }; if (!(st.uso.extra >= 0)) st.uso.extra = 0; return st.uso; };
+const tope = () => (st.tiempo + usoHoy().extra) * 60;
+const agotado = () => st.tiempo > 0 && usoHoy().seg >= tope();
+const clave = (c, i) => `${c.id}-${i}`;
+const hecha = (c, i) => st.hechas[clave(c, i)];
+const veces = (c, i) => { const h = hecha(c, i); return h && h.n > 0 ? h.n : 0; };
+// El nivel de una tarea sube solo al repetirla (la segunda vez, 2; desde la cuarta, 3), salvo que se fije en «Para ti»
+const nivelDe = (c, i) => { const n = veces(c, i); return Math.min(3, (st.nivel || 1 + (n > 0) + (n > 2)) + (c.sheets[i].sube || 0)); };
+// Los ratos de un cuaderno: sus tareas, de dos en dos (o de tres en tres, o de cuatro en cuatro)
+const trozos = c => { const n = c.rato || st.rato, out = []; for (let i = 0; i < c.sheets.length; i += n) out.push(c.sheets.slice(i, i + n).map((_, k) => i + k)); return out; };
+// Las clases que la familia ha dejado para hoy (si las quita todas, salen todas)
+const activas = () => { const a = CUADERNOS.filter(c => !st.fuera[c.id]); return a.length ? a : CUADERNOS; };
+const lleno = (c, ids) => ids.every(i => hecha(c, i));
