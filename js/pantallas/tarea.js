@@ -66,7 +66,7 @@ function tarea(c, i, next, opt = {}) {
   const mano = document.createElement("span"); mano.className = "dedo"; hoja.appendChild(mano);
   let demo = null;
   const ensena = () => {
-    if (over || !mano.animate) return;
+    if (over || !mano.animate || (active !== null && engaged)) return; // con algo cogido en el dedo no sale: estorbaría, y podría decir dónde va
     const g = ctx.gesto && ctx.gesto(), pts = g && g.length ? g : ctx.sig && ctx.sig();
     if (!pts || !pts.length) return;
     const m = svg.getScreenCTM(), tr = p => `translate(${p[0] * m.a + m.e}px, ${p[1] * m.d + m.f}px)`;

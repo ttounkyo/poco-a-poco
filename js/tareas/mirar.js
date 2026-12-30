@@ -41,13 +41,17 @@ Object.assign(TAREAS, {
       const a = pts[k - 1];
       rubber.setAttribute("x1", a[0]); rubber.setAttribute("y1", a[1]); rubber.setAttribute("x2", p[0]); rubber.setAttribute("y2", p[1]); vis(rubber, true);
     };
+    // El punto (o su número) que queda más cerca del dedo, si hay alguno a mano
+    const cerca = p => { let m = -1, d = ctx.tol(); pts.forEach((q, i) => { const e = Math.min(dist(p, q), dist(p, labs[i])); if (e <= d) { d = e; m = i; } }); return m; };
     ctx.on = {
       down: p => {
         if (hit(p)) return true;
-        const j = pts.findIndex(q => dist(p, q) <= ctx.tol()); // ha tocado un punto, pero no el que sigue
-        if (j >= 0 && j !== k % n && k < total) ctx.no(marks[j]);
+        // Solo es un fallo saltarse un número: tocar uno al que todavía no ha llegado. Volver a poner el dedo en uno por el que
+        // ya ha pasado no lo es: quien une los puntos de uno en uno levanta el dedo y lo apoya otra vez en el último para seguir
+        const j = cerca(p), sigue = k > 0 && Math.min(dist(p, pts[k - 1]), dist(p, labs[k - 1])) <= ctx.tol() * 1.5;
+        if (j > k && !sigue) ctx.no(marks[j]);
         if (!k) return ctx.pulse(marks[0]);
-        band(p); return dist(p, pts[k - 1]) <= ctx.tol() * 1.5;
+        band(p); return sigue;
       },
       move: p => { hit(p); band(p); },
       up: () => vis(rubber, false),
@@ -58,7 +62,9 @@ Object.assign(TAREAS, {
   },
 
   // Laberinto de pasillos anchos, nuevo cada vez: se lleva el punto verde hasta el otro dibujo sin atravesar paredes.
-  // Por un pasillo sin salida se vuelve atrás por donde se vino.
+  // La raya la hace él: el punto sigue al dedo por dentro de los pasillos (las paredes lo paran, y resbala por ellas) y va
+  // dejando dibujado por dónde pasa, también cuando se mete por un pasillo sin salida. No se borra ni se endereza hasta el
+  // final: así ve el camino que lleva hecho, aunque se equivoque. Por un pasillo sin salida se vuelve atrás por donde se vino.
   maze(ctx, s) {
     const { svg } = ctx, [cols, rows] = [[4, 3], [5, 4], [6, 5]][ctx.nivel - 1], C = Math.min(32, 140 / cols), w = cols * C, h = rows * C, x0 = (184 - w) / 2, y0 = 4;
     ctx.view(184, h + 8);
@@ -85,51 +91,71 @@ Object.assign(TAREAS, {
       }
       return [];
     };
-    const meta = [cols - 1, rows - 1], sol = camino([0, 0], meta), mid = ([c, r]) => [x0 + c * C + C / 2, y0 + r * C + C / 2], puerta = [x0, y0 + C / 2];
-    const route = el("polyline", { fill: "none", stroke: INK, "stroke-width": 3.2, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .28, points: "" }, svg);
-    let d = `M${x0} ${y0}H${x0 + w}V${y0 + h - C}M${x0 + w} ${y0 + h}H${x0}V${y0 + C}`;
+    const meta = [cols - 1, rows - 1], sol = camino([0, 0], meta), mid = ([c, r]) => [x0 + c * C + C / 2, y0 + r * C + C / 2], puerta = [x0, y0 + C / 2], salida = [x0 + w, y0 + h - C / 2];
+    // La raya del niño, de su color y por debajo de las paredes. Va en trozos, para no rehacer una raya larguísima con cada movimiento
+    const raya = el("g", { fill: "none", "stroke-width": 3.4, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .62, style: "stroke:var(--tema)" }, svg);
+    // Las paredes, una a una: se dibujan y son con lo que choca el punto
+    const muros = [[x0, y0, x0 + w, y0], [x0 + w, y0, x0 + w, y0 + h - C], [x0 + w, y0 + h, x0, y0 + h], [x0, y0 + h, x0, y0 + C]];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      if (c < cols - 1 && !E[r][c]) d += `M${x0 + (c + 1) * C} ${y0 + r * C}v${C}`;
-      if (r < rows - 1 && !S[r][c]) d += `M${x0 + c * C} ${y0 + (r + 1) * C}h${C}`;
+      if (c < cols - 1 && !E[r][c]) muros.push([x0 + (c + 1) * C, y0 + r * C, x0 + (c + 1) * C, y0 + (r + 1) * C]);
+      if (r < rows - 1 && !S[r][c]) muros.push([x0 + c * C, y0 + (r + 1) * C, x0 + (c + 1) * C, y0 + (r + 1) * C]);
     }
-    el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.4, "stroke-linecap": "round" }, svg);
+    el("path", { d: muros.map(([ax, ay, bx, by]) => `M${ax} ${ay}L${bx} ${by}`).join(""), fill: "none", stroke: INK, "stroke-width": 1.4, "stroke-linecap": "round" }, svg);
     const uno = v => Array.isArray(v) ? ctx.uno(v) : v, sale = uno(s.from), llega = uno(Array.isArray(s.to) ? s.to.filter(k => k !== sale) : s.to);
     use(svg, sale, x0 - 22, y0 + (C - 18) / 2, 18); use(svg, llega, x0 + w + 4, y0 + h - C + (C - 18) / 2, 18);
     ctx.first = ctx.repeat = `Laberinto. Lleva ${dicho(sale)} hasta ${dicho(llega)}: arrastra el punto verde por los pasillos, sin atravesar las paredes.`;
-    const dot = el("circle", { r: 4.6, fill: GREEN, stroke: "#fff", "stroke-width": 1.2 }, svg);
-    let path = [], on = false; // path: las casillas recorridas desde la entrada
-    const head = () => path.length ? mid(path[path.length - 1]) : puerta;
-    const pinta = () => {
-      const fin = path.length && igual(path[path.length - 1], meta);
-      route.setAttribute("points", [puerta, ...path.map(mid), ...(fin ? [[x0 + w, y0 + h - C / 2]] : [])].map(q => q.join()).join(" "));
-      const [x, y] = head(); dot.setAttribute("cx", x); dot.setAttribute("cy", y);
+    const dot = el("circle", { cx: puerta[0], cy: puerta[1], r: 4.6, fill: GREEN, stroke: "#fff", "stroke-width": 1.2 }, svg);
+    const R = Math.min(5, C * .2); // lo que el punto se separa de las paredes
+    let q = puerta, on = false, hecho = 0, trozo = null, txt = "", np = 0, ult = puerta, armado = 0; // q: dónde está el punto; hecho: hasta qué casilla del camino bueno ha llegado
+    const celda = p => [Math.max(0, Math.min(cols - 1, Math.floor((p[0] - x0) / C))), Math.max(0, Math.min(rows - 1, Math.floor((p[1] - y0) / C)))];
+    // Un punto más en la raya: cuando se ha movido un poco o, con `ya`, al levantar el dedo y al llegar
+    const traza = ya => {
+      if (dist(q, ult) < (ya ? .05 : .8)) return;
+      if (!trozo || np > 240) { trozo = el("polyline", {}, raya); txt = ult.map(v => v.toFixed(1)).join(); np = 1; }
+      txt += ` ${q[0].toFixed(1)},${q[1].toFixed(1)}`; np++; ult = q; trozo.setAttribute("points", txt);
     };
-    // Mover el punto a la casilla del dedo si está a tres pasos o menos por los pasillos; volver sobre lo andado lo deshace
-    const ir = (p, tap) => {
-      const c = Math.floor((p[0] - x0) / C), r = Math.floor((p[1] - y0) / C);
-      if (c < 0 || r < 0 || c >= cols || r >= rows) return false;
-      const m = mid([c, r]);
-      if (!tap && (Math.abs(p[0] - m[0]) > C * .4 || Math.abs(p[1] - m[1]) > C * .4)) return false; // al arrastrar hay que entrar bien en la casilla
-      const tramo = path.length ? camino(path[path.length - 1], [c, r]).slice(1) : camino([0, 0], [c, r]);
-      if (tramo.length > 3 && path.length && dist(m, mid(path[path.length - 1])) < C * 1.1) ctx.ups(); // la casilla de al lado, pero hay pared
-      if (!tramo.length || tramo.length > 3) return false;
-      for (const v of tramo) { const prev = path[path.length - 2]; if (prev && igual(prev, v)) path.pop(); else path.push(v); }
-      let k = 0; while (k < path.length && k < sol.length && igual(path[k], sol[k])) k++;
-      pinta(); ctx.progress(k, sol.length);
-      if (igual(path[path.length - 1], meta)) { on = false; vis(dot, false); ctx.done(); }
-      return true;
+    // El punto va hacia el dedo a pasos cortos. Si un paso lo mete en una pared, se queda a su lado y resbala por ella:
+    // así no la atraviesa aunque el dedo sí lo haga, y un dedo que roza la pared no lo frena
+    const anda = p => {
+      for (let i = Math.ceil(dist(p, q)); i > 0; i--) {
+        const d = dist(p, q); if (d < .01) break;
+        const t = Math.min(1, d); let x = q[0] + (p[0] - q[0]) * t / d, y = q[1] + (p[1] - q[1]) * t / d;
+        for (let v = 0; v < 3; v++) for (const [ax, ay, bx, by] of muros) {
+          const ux = bx - ax, uy = by - ay, f = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy))), cx = ax + f * ux, cy = ay + f * uy, e = Math.hypot(x - cx, y - cy);
+          if (e < R && e > 1e-6) { x = cx + (x - cx) * R / e; y = cy + (y - cy) * R / e; }
+        }
+        x = Math.min(x0 + w, Math.max(x0, x)); // ni por la entrada ni por la salida se sale del laberinto
+        if (Math.hypot(x - q[0], y - q[1]) < .02) break; // contra una pared: de ahí no pasa
+        q = [x, y]; traza();
+      }
     };
     ctx.on = {
-      down: p => { const cerca = dist(p, head()) <= ctx.tol() * 1.6; on = ir(p, true) || cerca; if (!on) ctx.pulse(dot); return on; },
-      move: p => { if (on) ir(p, false); },
-      up: () => { on = false; },
-      cancel: () => { on = false; }
+      // Se coge el punto verde donde esté; tocar en otro sitio no lo mueve
+      down: p => { on = dist(p, q) <= ctx.tol() * 1.6; if (!on) ctx.pulse(dot); return on; },
+      move: p => {
+        if (!on) return;
+        // Si el dedo se va lejos, el punto le espera donde lo dejó; y si una pared no le deja seguirlo, el compañero se pone triste.
+        // Menos con el dedo fuera, sobre el dibujo de la entrada: muchos cogen el punto desde ahí y eso no es chocar con nada
+        const dentro = p[0] >= x0;
+        if (dist(p, q) > Math.max(C * 1.25, ctx.tol() * 1.6)) return void (dentro && ctx.ups());
+        anda(p);
+        if (dentro && dist(p, q) > C * .6) ctx.ups();
+        dot.setAttribute("cx", q[0]); dot.setAttribute("cy", q[1]);
+        if (Date.now() - armado > 400) { armado = Date.now(); ctx.touch(); } // mientras arrastra no está parado
+        // Las casillas se marcan hasta donde ha llegado por el camino bueno; lo andado por los pasillos sin salida no las quita
+        const [c, r] = celda(q), i = sol.findIndex(v => v[0] === c && v[1] === r);
+        if (i >= hecho) { hecho = i + 1; ctx.progress(hecho, sol.length + 1); }
+        // Llega cuando el punto está ya en la salida, pegado al otro dibujo
+        if (c === meta[0] && r === meta[1] && q[0] >= x0 + w - C * .3) { on = false; traza(true); vis(dot, false); ctx.progress(1, 1); ctx.done(); }
+      },
+      up: () => { if (on) traza(true); on = false; },
+      cancel: () => { if (on) traza(true); on = false; }
     };
-    ctx.sig = () => [head(), ...camino(path.length ? path[path.length - 1] : [0, 0], meta).slice(path.length ? 1 : 0).map(mid)];
+    // Para probarlo: del punto al centro de su casilla y, de centro en centro, hasta la salida
+    ctx.sig = () => { const a = celda(q); return [q, mid(a), ...camino(a, meta).slice(1).map(mid), salida]; };
     // El dedo enseña el gesto, no el camino: al empezar, de la puerta a la primera casilla (siempre es la misma); después, dónde está el punto
-    ctx.gesto = () => path.length ? [head()] : arrastre([puerta, mid([0, 0])]);
+    ctx.gesto = () => dist(q, puerta) > 1 ? [q] : arrastre([puerta, mid([0, 0])]);
     ctx.idle(() => ctx.pulse(dot));
-    pinta();
   },
 
   // Unir cada cosa de la izquierda con la suya de la derecha: se arrastra el dedo de una a otra o se tocan las dos.

@@ -141,6 +141,8 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 @keyframes no { 15% { transform: translateX(-4px); opacity: .45; } 40% { transform: translateX(4px); } 65% { transform: translateX(-3px); opacity: .45; } 85% { transform: translateX(2px); } }
 .late { animation: late .7s ease-in-out; transform-box: fill-box; transform-origin: center; }
 @keyframes late { 50% { transform: scale(var(--k, 1.45)); } }
+/* Las piezas del puzle laten sobre su propio centro, que es donde tienen el origen: su caja mide la tarjeta entera, no la pieza */
+.pieza.late { transform-box: view-box; transform-origin: 0 0; }
 
 /* Entre tareas («Ahora, los dos») y al acabar el rato */
 .pausa, .final { position: relative; display: grid; place-content: center; justify-items: center; gap: 40px; text-align: center; }
