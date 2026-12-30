@@ -35,7 +35,7 @@ function guia(c) {
     <p class="sobre">Poco a poco · para quien acompaña</p>
     <h1>Para ti</h1>
     <h2>Qué hace hoy</h2>
-    <p class="hoy">Marca las clases que quieres que salgan. Con una sola, todo el rato es de eso; con varias, él elige por cuál empieza y la app va pasando de una a otra.</p>
+    <p class="apunte">Marca las clases que quieres que salgan. Con una sola, todo el rato es de eso; con varias, él elige por cuál empieza y la app va pasando de una a otra.</p>
     <div class="clases" id="clases">${CUADERNOS.map(b => `<label><input type="checkbox" value="${b.id}"${st.fuera[b.id] ? "" : " checked"}> ${b.name}</label>`).join("")}</div>
     <div class="comp"><button class="boton" id="todas">Marcarlas todas</button></div>
     <h2>Lo que va sabiendo</h2>
@@ -61,10 +61,10 @@ function guia(c) {
     </ul>
     <h2>Ajustes</h2>
     ${voz.ok && !voz.mudo ? `<fieldset class="opc" id="oye"><legend>Cómo le dice la app lo que hay que hacer</legend>${opcion("oye", "voz", st.voz ? (st.texto ? "los dos" : "voz") : "texto", "Con voz")}${opcion("oye", "los dos", st.voz ? (st.texto ? "los dos" : "voz") : "texto", "Con voz y por escrito")}${opcion("oye", "texto", st.voz ? (st.texto ? "los dos" : "voz") : "texto", "Solo por escrito")}</fieldset>
-    <p class="hoy">Por escrito, todo lo que diría la voz sale en letras bajo el título, para leérselo tú, o para quien no oye. Con «Solo por escrito», el dedo verde enseña el gesto al empezar cada actividad y no salen las que solo se entienden oyendo («Escucha y haz»).</p>` : `<p class="nota">Este navegador no tiene voz: lo que hay que hacer sale escrito bajo el título de cada tarea.</p>`}
+    <p class="apunte">Por escrito, todo lo que diría la voz sale en letras bajo el título, para leérselo tú, o para quien no oye. Con «Solo por escrito», el dedo verde enseña el gesto al empezar cada actividad y no salen las que solo se entienden oyendo («Escucha y haz»).</p>` : `<p class="nota">Este navegador no tiene voz: lo que hay que hacer sale escrito bajo el título de cada tarea.</p>`}
     <fieldset class="opc" id="tiempo"><legend>Tiempo de juego al día</legend>${[5, 10, 15, 20].map(v => opcion("tiempo", v, st.tiempo, `${v} min`)).join("")}${opcion("tiempo", 0, st.tiempo, "Sin límite")}</fieldset>
-    ${st.tiempo ? `<p class="hoy">Hoy ha jugado ${tiempo(usoHoy().seg)} de ${st.tiempo + usoHoy().extra} min.${agotado() ? " Se acabó por hoy." : ""}</p>
-    <div class="comp"><button class="boton" id="mas5">Dejarle 5 minutos más hoy</button>${usoHoy().seg || usoHoy().extra ? `<button class="boton" id="cero">Empezar el día de cero</button>` : ""}</div>` : `<p class="hoy">Sin límite, cada rato se acaba solo al terminar sus tareas.</p>`}
+    ${st.tiempo ? `<p class="apunte">Hoy ha jugado ${tiempo(usoHoy().seg)} de ${st.tiempo + usoHoy().extra} min.${agotado() ? " Se acabó por hoy." : ""}</p>
+    <div class="comp"><button class="boton" id="mas5">Dejarle 5 minutos más hoy</button>${usoHoy().seg || usoHoy().extra ? `<button class="boton" id="cero">Empezar el día de cero</button>` : ""}</div>` : `<p class="apunte">Sin límite, cada rato se acaba solo al terminar sus tareas.</p>`}
     <fieldset class="opc" id="rato"><legend>Tareas seguidas antes de «Ahora, los dos»</legend>${[2, 3, 4].map(v => opcion("rato", v, st.rato, v)).join("")}</fieldset>
     <fieldset class="opc" id="nivel"><legend>Nivel</legend>${opcion("nivel", 0, st.nivel, "Sube solo")}${[1, 2, 3].map(v => opcion("nivel", v, st.nivel, `Siempre el ${v}`)).join("")}</fieldset>
     <fieldset class="opc" id="volver"><legend>La flecha de volver</legend>${opcion("volver", "toque", st.volver, "Con un toque")}${opcion("volver", "pulsado", st.volver, "Manteniéndola pulsada")}</fieldset>

@@ -25,7 +25,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 /* Se acabó el tiempo de hoy: la portada descansa */
 .descanso .libro { opacity: .38; }
 .descanso .libro.hoy::before { display: none; }
-.libros { display: grid; grid-template-columns: repeat(var(--cp, 2), minmax(0, 1fr)); gap: 20px; width: min(100%, 680px); align-self: center; }
+.libros { display: grid; grid-template-columns: repeat(var(--cp, 2), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 20px; width: min(100%, 680px); align-self: center; }
 /* Con muchas clases, tarjetas más pequeñas para que quepan todas sin desplazar */
 .libros.muchos { gap: 14px; width: min(100%, 720px); }
 .muchos .libro { gap: 6px; padding: 14px 8px 12px; border-radius: 20px; }
@@ -200,7 +200,8 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .sabe small { grid-column: 1 / -1; font-size: 15px; line-height: 1.4; color: var(--mute); }
 .nivel { display: block; height: 12px; border-radius: 6px; background: var(--soft); overflow: hidden; background-image: linear-gradient(90deg, transparent calc(33.3% - 1px), #fff calc(33.3% - 1px), #fff calc(33.3% + 1px), transparent calc(33.3% + 1px), transparent calc(66.6% - 1px), #fff calc(66.6% - 1px), #fff calc(66.6% + 1px), transparent calc(66.6% + 1px)); }
 .nivel i { display: block; height: 100%; background: var(--ink); mix-blend-mode: multiply; }
-.hoy { margin: 8px 0 10px; color: var(--mute); }
+/* Los párrafos de aviso de «Para ti». Se llamaban .hoy, como la tarjeta del punto verde, y le metían su margen y su gris */
+.apunte { margin: 8px 0 10px; color: var(--mute); }
 .clases { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 18px; margin-bottom: 12px; }
 .clases label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; }
 .clases input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
@@ -242,7 +243,7 @@ details[open] { padding-bottom: 18px; }
 /* En un móvil (pantalla estrecha): botones y compañero más pequeños, clases de dos en dos, títulos que caben */
 @media (max-width: 560px) {
   .juego { padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px)); }
-  .libros, .libros.muchos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .libros, .libros.muchos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
   .portada { gap: 12px; }
   .portada .atras, .hd .atras, .oir { width: 54px; height: 54px; }
   .portada > .sello { width: 56px; height: 56px; }
