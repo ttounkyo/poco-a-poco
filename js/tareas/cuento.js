@@ -42,6 +42,8 @@ Object.assign(TAREAS, {
       else if (que === "forma") crea(a, h, gg => b === "circ" ? el("circle", { r: e, fill: g, ...borde }, gg) : b === "tri" ? el("polygon", { points: `${e / 2},0 ${e},${f} 0,${f}`, fill: g, ...borde }, gg) : el("rect", { width: e, height: f, fill: g, ...borde }, gg), c, d, b === "circ" ? 2 * e : Math.max(e, f));
       // sube: uno se monta en otro y desde entonces viaja con él
       else if (que === "sube" && cosas[a] && cosas[b]) { ve(a, cosas[b].x, cosas[b].y - cosas[b].z * .42); cosas[a].dentro.setAttribute("transform", "scale(.7)"); cosas[b].lleva.push(a); }
+      // delante: pasa a pintarse encima de lo demás (el protagonista acostado, con la cabeza sobre la almohada)
+      else if (que === "delante" && cosas[a]) cosas[a].g.parentNode.appendChild(cosas[a].g);
     };
     // La frase con lo que toca: {el:h} «EL LEÓN», {al:d} «A LA LUNA», {un:a} «UN GATO», {w:h} la palabra sola, {n} un número
     const sust = t => t.replace(/\{(\w+):(\w)\}/g, (_, f, v) => {
@@ -52,8 +54,8 @@ Object.assign(TAREAS, {
     // Escribir la frase, en una línea si cabe y, si no, en dos lo más iguales posible. De cada palabra queda su caja para tocarla
     const pinta = frase => {
       clear(texto);
-      const ws = frase.split(" ").map(t => { const e = el("text", { "font-size": F, "font-weight": 700, "letter-spacing": ".4", fill: GREY, stroke: "none" }, texto); e.textContent = t; return { t, e, w: e.getComputedTextLength() }; });
-      const esp = F * .42, ancho = lista => lista.reduce((t, w) => t + w.w + esp, -esp), total = ancho(ws);
+      const ws = frase.split(" ").map(t => { const e = el("text", { "font-size": F, "font-weight": 700, fill: GREY, stroke: "none" }, texto); e.textContent = t; return { t, e, w: e.getComputedTextLength() }; });
+      const esp = F * .45, ancho = lista => lista.reduce((t, w) => t + w.w + esp, -esp), total = ancho(ws);
       let corte = ws.length;
       if (total > 176) { let mejor = 1e9; for (let i = 1; i < ws.length; i++) { const dif = Math.abs(2 * ancho(ws.slice(0, i)) - total); if (dif < mejor) { mejor = dif; corte = i; } } }
       [ws.slice(0, corte), ws.slice(corte)].forEach((linea, n) => {
@@ -79,10 +81,11 @@ Object.assign(TAREAS, {
       el("rect", { x: 6, y: 14, width: 172, height: 76, rx: 8, fill: "#fff", "fill-opacity": .95, stroke: INK, "stroke-width": .9 }, panel);
       const zs = ops.map((k, i) => { const cx = 36 + i * 56, g = el("g", { style: "--k:1.1" }, panel); use(g, k, cx - 24, 28, 48); return { k, g, x: cx - 27, y: 22, w: 54, h: 60 }; });
       ctx.repeat = pg.pregunta; ctx.orden(pg.pregunta);
+      const sale = Date.now();
       if (primera) ctx.first = `${s.say} ${pg.pregunta}`; else ctx.say(pg.pregunta);
       ctx.on = { down: q => {
         const z = zs.find(z => inBox(q, z));
-        if (!z) return;
+        if (!z || (!RAPIDO && Date.now() - sale < 700)) return; // un toque de más no elige sin haber visto las opciones
         listo(); V[pg.elige] = z.k; panel.remove(); ctx.orden("");
         // lo que va por el cielo (la Luna, una estrella) se coloca arriba; lo demás, en el suelo
         const [x, y, t] = pg.a;
@@ -91,6 +94,7 @@ Object.assign(TAREAS, {
       ctx.sig = () => centro(zs[0]);
       ctx.gesto = () => zs.map(z => [z.x + z.w / 2, z.y + z.h / 2]); // cualquiera vale: el dedo pasa por los tres
       ctx.idle(() => zs.forEach(z => ctx.pulse(z.g)));
+      if (!primera) ctx.muestra();
     };
     // Leer: se tocan las palabras en orden; el punto verde dice cuál toca
     const lee = (pg, primera) => {
@@ -99,9 +103,11 @@ Object.assign(TAREAS, {
       const marca = () => { ws.forEach((w, i) => w.e.setAttribute("fill", i < k ? INK : GREY)); const w = ws[k]; vis(punto, !!w); if (w) { punto.setAttribute("cx", w.cx); punto.setAttribute("cy", w.y + 5.5); } };
       marca();
       ctx.repeat = frase;
-      if (primera) ctx.first = L === 1 ? `${s.say} ${frase}` : `${s.say} Toca cada palabra para leerla.`; else if (L === 1) ctx.say(frase);
+      if (primera) ctx.first = L === 1 ? `${s.say} ${frase}` : `${s.say} Toca cada palabra para leerla.`; else if (L === 1) ctx.say(frase); else ctx.orden("Toca cada palabra para leerla.");
       ctx.on = { down: q => {
-        const i = ws.findIndex(w => inBox(q, w.caja));
+        // La palabra que toca se deja tocar en lo que ocupa una yema, aunque sea una «A», y un poco por debajo de su punto verde
+        const b = ws[k].caja, m = Math.max(0, ctx.tol() - b.w / 2);
+        const i = inBox(q, { x: b.x - m, y: b.y - 2, w: b.w + 2 * m, h: b.h + 8 }) ? k : ws.findIndex(w => inBox(q, w.caja));
         if (i < 0) return;
         if (i !== k) return ctx.pulse(punto);
         if (L < 3) ctx.say(limpia(ws[k].t));
@@ -109,7 +115,7 @@ Object.assign(TAREAS, {
         if (k < ws.length) return;
         listo();
         if (L > 1) later(() => ctx.say(frase), L === 2 ? 650 : 250);
-        later(() => despues(pg), L === 1 ? 800 : 1200 + 420 * ws.length);
+        later(() => despues(pg), L === 1 || !voz.habla() ? 800 : 1200 + 420 * ws.length);
       } };
       ctx.sig = () => centro(ws[k].caja);
       ctx.idle(() => ctx.pulse(punto));
@@ -127,17 +133,19 @@ Object.assign(TAREAS, {
           if (t !== c) return ctx.no(t.dentro);
           listo(); ctx.pulse(c.dentro); later(pasa, 800);
         } };
-        ctx.sig = () => centro(caja(c)); ctx.idle(() => ctx.pulse(c.dentro));
+        ctx.sig = () => centro(caja(c)); ctx.idle(() => ctx.pulse(c.dentro)); ctx.muestra();
       } else if (pg.lleva && cosas[pg.lleva[0]]) {
         // Llevar una cosa con el dedo hasta otra, o hasta un sitio [x, y]: el círculo verde dice dónde soltarla
-        const [id, a] = pg.lleva, c = cosas[id], fin = Array.isArray(a) ? a : [cosas[a].x, cosas[a].y], x0 = c.x, y0 = c.y;
+        const [id, a] = pg.lleva, c = cosas[id], fin = Array.isArray(a) ? a : [cosas[a].x + (pg.lleva[2] || 0), cosas[a].y + (pg.lleva[3] || 0)], x0 = c.x, y0 = c.y;
         const diana = el("circle", { cx: fin[0], cy: fin[1], r: 14, fill: "none", stroke: GREEN, "stroke-width": 1.7, "stroke-dasharray": "3.4 3" }, encima);
         let cogida = false;
-        const deja = () => { cogida = false; c.g.classList.remove("cogida"); };
+        // Lo que va montado se coge y se mueve con lo que lo lleva (el protagonista con su coche); r: lo arrastrado no se sale del dibujo
+        const grupo = [c, ...c.lleva.map(o => cosas[o]).filter(Boolean)], r = Math.min(c.z, 52) / 2;
+        const deja = () => { cogida = false; grupo.forEach(o => o.g.classList.remove("cogida")); };
         pide(sust(pg.di));
         ctx.on = {
-          down: q => { cogida = inBox(q, caja(c)); if (cogida) c.g.classList.add("cogida"); else ctx.pulse(c.dentro); return cogida; },
-          move: q => { if (cogida) ve(id, q[0], q[1]); },
+          down: q => { cogida = grupo.some(o => inBox(q, caja(o))); if (cogida) grupo.forEach(o => o.g.classList.add("cogida")); else ctx.pulse(c.dentro); return cogida; },
+          move: q => { if (cogida) ve(id, Math.max(r, Math.min(184 - r, q[0])), Math.max(r, Math.min(104 - r, q[1]))); },
           up: () => {
             if (!cogida) return;
             deja();
@@ -146,18 +154,22 @@ Object.assign(TAREAS, {
           },
           cancel: () => { if (cogida) { deja(); ve(id, x0, y0); } }
         };
-        ctx.sig = () => [[c.x, c.y], fin]; ctx.idle(() => ctx.pulse(c.dentro));
+        ctx.sig = () => [[c.x, c.y], fin]; ctx.idle(() => ctx.pulse(c.dentro)); ctx.muestra();
       } else if (pg.pon) {
         // Poner unas cuantas cosas tocando: estrellas en el cielo o flores en la hierba. La voz las va contando
-        const [k, zona] = pg.pon, arriba = zona === "cielo";
+        const [k, zona] = pg.pon, arriba = zona === "cielo", z = arriba ? 15 : 22, puestas = [];
         let c = 0;
+        // Ninguna encima de otra ni, en el cielo, detrás de alguien: si el sitio está cogido, va al hueco libre más cercano
+        const libre = (x, y) => !puestas.some(p => dist(p, [x, y]) < z * .9) && !(arriba && Object.values(cosas).some(o => o.g.parentNode === escena && inBox([x, y], caja(o))));
+        const sitio = (x, y) => { for (let d = 0; d < 184; d += z) for (const xx of [x + d, x - d]) if (xx >= 10 && xx <= 174 && libre(xx, y)) return [xx, y]; return [x, y]; };
         pide(sust(pg.di));
         ctx.on = { down: q => {
           if (q[0] < 0 || q[0] > 184 || c >= V.n || (arriba ? q[1] < 0 || q[1] > 80 : q[1] < 62 || q[1] > 104)) return;
-          c++; dibujo(`p${c}`, k, Math.max(10, Math.min(174, q[0])), arriba ? Math.max(10, q[1]) : 80, arriba ? 15 : 22, arriba ? "cielo" : ""); ctx.say(NUM[c]);
+          const en = sitio(Math.max(10, Math.min(174, q[0])), arriba ? Math.max(10, q[1]) : 80);
+          c++; puestas.push(en); dibujo(`p${c}`, k, en[0], en[1], z, arriba ? "cielo" : ""); ctx.say(NUM[c]);
           if (c === V.n) { listo(); later(pasa, 900); }
         } };
-        ctx.sig = () => [arriba ? [24 + c * 28, 22 + (c % 2) * 24] : [60 + c * 24, 92]];
+        ctx.sig = () => [arriba ? [24 + c * 28, 22 + (c % 2) * 24] : [60 + c * 24, 92]]; ctx.idle(() => {}); ctx.muestra();
       } else if (pg.coge) {
         const [ok, op] = pg.coge, panel = el("g", {}, encima);
         el("rect", { x: 20, y: 68, width: 144, height: 32, rx: 6, fill: "#fff", stroke: INK, "stroke-width": .9 }, panel);
@@ -171,7 +183,7 @@ Object.assign(TAREAS, {
         } };
         ctx.sig = () => centro(zs.find(z => z.k === ok));
         ctx.gesto = () => zs.map(z => [z.x + z.w / 2, z.y + z.h / 2]);
-        ctx.idle(() => zs.forEach(z => ctx.pulse(z.g)));
+        ctx.idle(() => zs.forEach(z => ctx.pulse(z.g))); ctx.muestra();
       } else pasa();
     };
     pasa();

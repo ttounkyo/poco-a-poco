@@ -36,7 +36,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .libro:active { transform: scale(.97); background: var(--tinte); }
 .libro .sello, .portada > .sello { stroke: var(--ink); }
 .libro .sello { width: clamp(68px, 15vmin, 122px); height: clamp(68px, 15vmin, 122px); }
-.libro strong { font-size: clamp(19px, 3.6vmin, 30px); font-weight: 700; letter-spacing: .03em; line-height: 1.1; text-align: center; }
+.libro strong { font-size: clamp(19px, 3.6vmin, 23px); font-weight: 700; letter-spacing: .03em; line-height: 1.1; text-align: center; }
 .libro .st { width: 24px; height: 24px; }
 .portada { display: flex; align-items: center; gap: 22px; max-width: 100%; padding: 10px 52px 0 0; }
 .portada > div { min-width: 0; }
@@ -49,7 +49,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .esquina { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(20px + env(safe-area-inset-left, 0px)); }
 .sello { flex: none; width: clamp(88px, 17vmin, 136px); height: clamp(88px, 17vmin, 136px); }
 .portada small, .move small, .sobre { font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--mute); }
-.portada h1 { margin: 4px 0 0; font-size: clamp(24px, 7.4vmin, 72px); font-weight: 700; letter-spacing: .03em; line-height: 1.02; overflow-wrap: anywhere; }
+.portada h1 { margin: 4px 0 0; font-size: clamp(24px, 7vmin, 72px); font-weight: 700; letter-spacing: .03em; line-height: 1.02; overflow-wrap: anywhere; }
 .ratos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; width: min(100%, 600px); align-self: center; }
 .rato { position: relative; display: grid; justify-items: center; gap: 12px; padding: 20px 12px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; transition: transform .12s ease-out, background-color .12s ease-out; }
 .rato:active { transform: scale(.97); background: var(--tinte); }
@@ -150,7 +150,7 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .hoja { position: relative; }
 /* Elegir compañero y color */
 .elige { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 18px; }
-.elige .portada { width: 100%; justify-content: center; position: relative; }
+.elige .portada { width: 100%; justify-content: center; position: relative; padding-right: 0; }
 .elige .portada .atras { position: absolute; left: 0; top: 10px; }
 .avatares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: min(100%, 680px); }
 .av { display: grid; place-items: center; padding: 12px; background: #fff; border: 3px solid var(--line); border-radius: 24px; transition: transform .12s ease-out; }
@@ -247,9 +247,11 @@ details[open] { padding-bottom: 18px; }
   .portada { gap: 12px; }
   .portada .atras, .hd .atras, .oir { width: 54px; height: 54px; }
   .portada > .sello { width: 56px; height: 56px; }
-  .portada h1 { font-size: 21px; overflow-wrap: break-word; }
+  .portada h1 { font-size: 20px; overflow-wrap: break-word; }
   /* La portada con muchas clases no cabe entera en un móvil: tarjetas más bajas y, si aun así no cabe, se desplaza */
-  .inicio { overflow-y: auto; touch-action: pan-y; }
+  .inicio { overflow-y: auto; touch-action: pan-y; grid-template-rows: auto minmax(min-content, 1fr); } /* y lo que no cabe no se monta sobre la cabecera */
+  .elige { overflow-y: auto; touch-action: pan-y; grid-template-rows: auto minmax(min-content, 1fr) auto; }
+  .libro strong { font-size: 15px; }
   .muchos .libro { gap: 4px; padding: 9px 6px 8px; border-radius: 16px; }
   .muchos .libro .sello { width: 46px; height: 46px; }
   .muchos .libro strong { font-size: 12.5px; }
@@ -269,7 +271,27 @@ details[open] { padding-bottom: 18px; }
   .star { width: 44px; height: 44px; }
   .move { padding: 22px 18px 26px; }
   .avatares { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .av { padding: 6px; }
+  .av .amigo { width: 64px; height: 64px; }
   .tono { width: 50px; height: 50px; border-width: 5px; }
+  .log td:last-child { white-space: normal; width: 5.5em; }
+  .final .muchas .st { width: 28px; height: 28px; }
+}
+/* Móvil estrecho: el título de la clase necesita el sitio del dibujo para no partirse por dentro de una palabra */
+@media (max-width: 374px) {
+  .portada > .sello { display: none; }
+  .libro strong { font-size: 13.5px; }
+}
+/* Móvil bajo, de pie (uno pequeño, o cualquiera dentro del navegador con sus barras): elegir compañero, más recogido */
+@media (max-width: 560px) and (max-height: 640px) {
+  .amigo.grande { width: 72px; height: 72px; }
+  .av .amigo { width: 56px; height: 56px; }
+  .tono { width: 44px; height: 44px; }
+}
+/* iPad a media pantalla: el título de la clase, un poco más pequeño para que quepa TRANSPORTES entero */
+@media (min-width: 561px) and (max-width: 767px) {
+  .portada h1 { font-size: 5.8vmin; }
+  .libro strong { font-size: 2.9vmin; }
 }
 /* Móvil tumbado: poco alto, así que la cabecera y el compañero se encogen para dejar sitio al juego */
 @media (orientation: landscape) and (max-height: 480px) {
@@ -283,4 +305,24 @@ details[open] { padding-bottom: 18px; }
   .muchos .libro { padding: 6px 6px; }
   .muchos .libro .st { display: none; }
   .yo .amigo { width: 56px; height: 56px; }
+  /* y las pantallas que no son de jugar también tienen que caber en ese alto: pocas clases, elegir compañero, la pausa y el final */
+  .libro { gap: 4px; padding: 6px; }
+  .libro .sello { width: 50px; height: 50px; }
+  .libro strong { font-size: 13px; }
+  .muchos .libro strong { font-size: 12px; }
+  .libro .st { display: none; }
+  .elige { gap: 10px; }
+  .amigo.grande { width: 64px; height: 64px; }
+  .avatares { display: flex; justify-content: center; gap: 8px; width: 100%; } /* en una sola fila, y centrada sean siete u ocho */
+  .av { flex: none; padding: 4px; border-radius: 14px; }
+  .av .amigo { width: 44px; height: 44px; }
+  .tono { width: 44px; height: 44px; border-width: 5px; }
+  .pausa, .final { gap: 12px; }
+  .final h1 { font-size: 28px; }
+  .final .st, .final .muchas .st { width: 28px; height: 28px; }
+  .ya, .casa { width: 84px; height: 84px; }
+}
+/* y en el más pequeño de todos, tumbado, cinco tarjetas por fila piden una letra más pequeña aún */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 600px) {
+  .muchos .libro strong { font-size: 10px; }
 }

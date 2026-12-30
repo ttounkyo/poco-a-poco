@@ -23,7 +23,7 @@ const TIPOS = {
   colorkey: { t: "COLOREA CON LA CLAVE", say: "Colorea con la clave. Toca un color y después los dibujos que llevan su número.",
     you: "Cada número tiene su color, y cada vez le toca uno distinto: hay que mirar la clave de arriba. Primero toca un color y después los dibujos que llevan su número." },
   listen: { t: "ESCUCHA Y HAZ", say: "Escucha y haz.", oye: true,
-    you: "La app dice una orden cada vez («Toca la nube y después la flor»), siempre distinta; con la oreja la vuelve a oír. Sin voz, la orden sale escrita bajo el título para que la leas tú." },
+    you: "La app dice una orden cada vez («Toca la nube y después la flor»), siempre distinta; con la oreja la vuelve a oír. Sin voz («Solo por escrito», o un aparato que no habla) esta actividad no sale: no se entiende sin oírla." },
   maze: { t: "LABERINTO", say: "Laberinto. Arrastra el punto verde por los pasillos, sin atravesar las paredes.",
     you: "Arrastra el punto verde por los pasillos hasta el otro dibujo; si se mete por uno sin salida, vuelve atrás por donde vino. El laberinto es nuevo cada vez y crece con el nivel." },
   match: { t: "UNE LOS IGUALES", say: "Une los iguales. Arrastra el dedo de cada dibujo al que es igual.",
@@ -85,7 +85,7 @@ const CUADERNOS = [
       hoja("name", { words: ["sol", "pato", "mesa", "tren", "luna", "gato", "casa", "perro", "leon", "coche", "barco", "pelota", "tortuga", "mariposa"] }),
       hoja("memo", { t: "PAREJAS DE LETRAS", icons: [..."LTPMSNDFCBRG"] }),
       hoja("silaba", { icons: DIBUJOS }),
-      hoja("lee", { words: ["sol", "pato", "mesa", "luna", "gato", "casa", "oso", "pez", "tren", "uva", "rana", "dado", "seta", "nube", "flor", "bici", "leon", "coche", "perro", "barco", "pelota", "conejo", "cohete"] })
+      hoja("lee", { words: ["sol", "pato", "mesa", "luna", "gato", "casa", "oso", "pez", "tren", "uva", "rana", "dado", "seta", "nube", "flor", "bici", "leon", "coche", "perro", "barco", "pelota", "conejo", "cohete", "camion", "pajaro", "manzana", "tortuga", "autobus", "mariposa", "estrella"] })
     ] },
   { id: "numeros", n: 3, title: "LOS NÚMEROS", name: "Los números", icon: 3,
     facts: ["Contar es tocar: un dedo, un número. Que toque cada cosa mientras dice el número.", "El último número que dice es cuántos hay: preguntádselo al acabar («¿cuántos son?»).", "Contad de todo: escalones, cucharas, coches aparcados."],

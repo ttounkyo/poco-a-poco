@@ -8,7 +8,7 @@ const areaDe = s => s.type === "traza" ? (s.de === "forma" ? "atencion" : "letra
 function sabe() {
   return AREAS.map(([k, nom]) => {
     const hs = []; let total = 0;
-    CUADERNOS.forEach(c => c.sheets.forEach((s, i) => { if (areaDe(s) !== k) return; total++; if (veces(c, i)) hs.push(hecha(c, i)); }));
+    CUADERNOS.forEach(c => { const sale = salen(c); c.sheets.forEach((s, i) => { if (areaDe(s) !== k || (!sale.includes(i) && !veces(c, i))) return; total++; if (veces(c, i)) hs.push(hecha(c, i)); }); }); // las que sin voz no salen no cuentan
     const niv = hs.length ? hs.reduce((t, h) => t + (h.niv >= 1 ? h.niv : Math.min(3, h.n)), 0) / hs.length : 0;
     const conF = hs.filter(h => h.f >= 0), f = conF.length ? conF.reduce((t, h) => t + h.f, 0) / conF.length : -1;
     const como = !hs.length ? "Sin empezar." : `${hs.length} de ${total} tareas hechas, por el nivel ${Math.max(1, Math.round(niv))}.${f < 0 ? "" : f <= 1 ? " Le sale casi sin fallos." : f <= 3 ? " Con algún tropiezo." : " Todavía le cuesta: hacedlo juntos."}`;
@@ -28,7 +28,7 @@ function guia(c) {
     : "añádela a la pantalla de inicio (Compartir › Añadir a pantalla de inicio), ábrela una vez desde su icono con wifi y usadla siempre desde ahí. En una pestaña de Safari, lo apuntado y la copia sin conexión se borran si pasa una semana sin abrirla, y lo hecho en Safari no pasa al icono.";
   const fecha = d => new Date(`${d}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   const tiempo = t => t < 60 ? `${t} s` : `${Math.floor(t / 60)} min ${t % 60} s`;
-  const fila = (b, s, i) => { const h = hecha(b, i), n = veces(b, i); return `<tr><td>${i + 1}</td><td><b>${s.t}${/[?!…]$/.test(s.t) ? "" : "."}</b> ${s.you}</td><td>${n ? `Hecha${n > 1 ? ` ${n} veces` : ""}<br>${fecha(h.ult)} · ${tiempo(h.seg)}` : "Sin hacer"}<br>Ahora, nivel ${nivelDe(b, i)}</td></tr>`; };
+  const fila = (b, s, i) => { const h = hecha(b, i), n = veces(b, i); return `<tr><td>${i + 1}</td><td><b>${s.t}${/[?!…]$/.test(s.t) ? "" : "."}</b> ${s.you}</td><td>${n ? `Hecha${n > 1 ? ` ${n} veces` : ""}<br>${fecha(h.ult)} · ${tiempo(h.seg)}` : salen(b).includes(i) ? "Sin hacer" : "Sin voz no sale"}<br>Ahora, nivel ${nivelDe(b, i)}</td></tr>`; };
   const opcion = (name, v, cur, txt) => `<label><input type="radio" name="${name}" value="${v}"${v === cur ? " checked" : ""}> ${txt}</label>`;
   show(`<main class="guia"><div class="col">
     <button class="volver">Volver</button>
@@ -49,7 +49,7 @@ function guia(c) {
       <li><b>Ninguna tarea sale dos veces igual.</b> Cada vez que la abre cambian la figura, las palabras, los números, los dibujos y el sitio de las respuestas: no se la puede aprender de memoria.</li>
       <li><b>Sube de nivel sola.</b> La primera vez, nivel 1; al repetirla, nivel 2; desde la cuarta vez, nivel 3. Si se le hace cuesta arriba o se le queda fácil, fija tú el nivel aquí abajo.</li>
       <li><b>Siéntate a su lado.</b> En su pantalla no hay nada escrito para ti; lo que hay que hacer en cada tarea está en la lista de cada cuaderno.</li>
-      <li><b>Su compañero le ayuda:</b> si lo toca, o si se queda parado unos segundos, repite qué hay que hacer, late lo que toca y un dedo verde enseña el gesto (en las actividades de elegir pasa por todas las opciones, sin decir cuál es). La primera vez que hace una actividad, el dedo lo enseña nada más empezar.</li>
+      <li><b>Su compañero le ayuda:</b> si lo toca, repite qué hay que hacer; y tanto si lo toca como si se queda parado unos segundos, late lo que toca y un dedo verde enseña el gesto sin dar la respuesta: en las actividades de elegir toca las opciones una a una, y en los laberintos solo enseña a coger el punto verde. La primera vez que hace una actividad, el dedo lo enseña nada más empezar.</li>
       <li><b>La oreja</b> repite en voz alta qué hay que hacer. Si no se oye, sube el volumen y quita el modo silencio (la campana del centro de control).</li>
       <li><b>Tres casillas y una estrella:</b> se marcan solas según avanza.</li>
       <li><b>Cuando acierta y cuando no:</b> al acertar sale una marca verde donde tiene el dedo, se marca una casilla y su compañero se alegra (el casco se le pone verde); al terminar la tarea, la voz le dice «¡muy bien!». Si toca lo que no es, eso se sacude, el compañero se pone triste y cambia de color, y la voz le anima a probar otra vez. No se borra ni se pierde nada: simplemente no avanza.</li>
@@ -72,7 +72,7 @@ function guia(c) {
       <p>El compañero y el color los elige él: en la portada, tocando al compañero de arriba. Hay siete, con el león, dibujados para esta app. No pueden ser personajes de la tele: esos dibujos y sus nombres tienen dueño. Lo que sí podéis es poner una foto vuestra (su muñeco o su peluche favorito, o él mismo), que saldrá como uno más para elegir. La foto se queda en este aparato: no se sube a ningún sitio.</p>
       <div class="comp">${amigo("", foto ? "foto" : st.avatar)}<label class="boton">${foto ? "Cambiar la foto" : "Poner una foto"}<input type="file" accept="image/*" id="foto" hidden></label>${foto ? `<button class="boton" id="sinfoto">Quitar la foto</button>` : ""}</div></div>
     <h2>Las clases, una a una</h2>
-    ${CUADERNOS.map(b => `<details${b === c ? " open" : ""}><summary>${b.n} · ${b.name} <small>${b.sheets.filter((_, i) => hecha(b, i)).length} de ${b.sheets.length} hechas</small></summary>
+    ${CUADERNOS.map(b => `<details${b === c ? " open" : ""}><summary>${b.n} · ${b.name} <small>${b.sheets.filter((_, i) => hecha(b, i)).length} de ${b.sheets.filter((_, i) => salen(b).includes(i) || hecha(b, i)).length} hechas</small></summary>
       <h3>Para contarle</h3><ul>${b.facts.map(f => `<li>${f}</li>`).join("")}</ul>
       <h3>Qué hay que hacer en cada tarea</h3><table class="log"><tr><th>N.º</th><th>Tarea</th><th>Cómo va</th></tr>${b.sheets.map((s, i) => fila(b, s, i)).join("")}</table></details>`).join("")}
     <p class="nota">Lo apuntado se guarda solo en este aparato.<span id="version"></span></p>
@@ -80,7 +80,7 @@ function guia(c) {
   </div></main>`);
   // Al cambiar un ajuste se vuelve a pintar la guía (los niveles de las listas cambian) sin moverla de sitio
   const repinta = () => { const y = app.querySelector(".guia").scrollTop; save(); guia(c); app.querySelector(".guia").scrollTop = y; };
-  app.querySelector(".volver").addEventListener("click", () => c ? libro(c) : home());
+  app.querySelector(".volver").addEventListener("click", () => c && !st.fuera[c.id] ? libro(c) : home());
   // Qué versión hay guardada: es el final del nombre de su caja (lo pone sw.js)
   if (window.caches) caches.keys().then(ks => { const k = ks.find(k => k.startsWith("poco-a-poco-")), v = $("version"); if (k && v) v.textContent = ` Versión ${k.slice(12)}.`; }).catch(() => {});
   const oye = $("oye"); if (oye) oye.addEventListener("change", e => { st.voz = e.target.value !== "texto"; st.texto = e.target.value !== "voz"; save(); });
@@ -107,7 +107,7 @@ function guia(c) {
     img.onerror = () => URL.revokeObjectURL(url);
     img.src = url;
   });
-  const sf = $("sinfoto"); if (sf) sf.addEventListener("click", () => { foto = null; if (st.avatar === "foto") st.avatar = "perro"; try { localStorage.removeItem(KEY + "-foto"); } catch (err) { /* ya no estaba */ } repinta(); });
+  const sf = $("sinfoto"); if (sf) sf.addEventListener("click", () => { foto = null; if (st.avatar === "foto") st.avatar = "leon"; try { localStorage.removeItem(KEY + "-foto"); } catch (err) { /* ya no estaba */ } repinta(); });
   const b = app.querySelector(".borrar"); let seguro = false;
   b.addEventListener("click", () => {
     if (!seguro) { seguro = true; b.textContent = "¿Seguro? Toca otra vez para borrarlo"; later(() => { seguro = false; b.textContent = "Borrar lo apuntado"; }, 4000); return; }

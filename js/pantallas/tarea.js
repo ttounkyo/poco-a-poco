@@ -40,9 +40,12 @@ function tarea(c, i, next, opt = {}) {
   const renglon = app.querySelector(".orden"), conTexto = st.texto || !voz.habla();
   const escrito = (t, fijo) => {
     if (!conTexto) return;
+    // Un aviso corto ocupa el mismo alto que la instrucción a la que sustituye: si no, el dibujo sube y baja con cada «uno», «dos»
+    const corto = !fijo && t !== ctx.repeat;
+    if (!corto) renglon.style.minHeight = ""; else if (!renglon.hidden && !renglon.style.minHeight) renglon.style.minHeight = renglon.offsetHeight + "px";
     renglon.textContent = t || ""; renglon.hidden = !t;
     clearTimeout(escritoId);
-    if (!fijo && t !== ctx.repeat) escritoId = later(() => { renglon.textContent = ctx.repeat || ""; renglon.hidden = !ctx.repeat; }, 2400);
+    if (corto) escritoId = later(() => { renglon.style.minHeight = ""; renglon.textContent = ctx.repeat || ""; renglon.hidden = !ctx.repeat; }, 2400);
   };
   // El tiempo de juego solo corre mientras juega: si lleva 20 segundos sin tocar la pantalla, o la app no está a la vista, se para.
   // La raya de arriba es lo que queda de hoy.
@@ -57,20 +60,34 @@ function tarea(c, i, next, opt = {}) {
   }, 1000));
   // La cara del compañero: contento o «uy» un momento, y vuelve a la de siempre
   const gesto = (g, ms) => { cara.classList.remove("bien", "ups", "mira", "ladea", "hola"); cara.getBoundingClientRect(); cara.classList.add(g); clearTimeout(gestoId); if (ms) gestoId = later(() => cara.classList.remove(g), ms); };
-  // El dedo que enseña cómo se juega: toca donde hay que tocar o recorre el principio de lo que hay que arrastrar. Si la actividad
-  // es de elegir, pasa por encima de todas las opciones sin decir cuál es (ctx.gesto); si no, hace el paso que toca (ctx.sig).
+  // El dedo que enseña cómo se juega, sin dar la respuesta. Cada actividad dice qué enseñar con ctx.gesto: si es de elegir, todas
+  // las opciones, y el dedo las toca una a una; si es de arrastrar (`arrastre`), solo el gesto de salida. Las que no ponen
+  // ctx.gesto son de trazar o de seguir un orden que ya está a la vista, y ahí el dedo hace el paso que toca (ctx.sig).
   const mano = document.createElement("span"); mano.className = "dedo"; hoja.appendChild(mano);
+  let demo = null;
   const ensena = () => {
-    const pts = !over && mano.animate && ((ctx.gesto && ctx.gesto()) || (ctx.sig && ctx.sig()));
+    if (over || !mano.animate) return;
+    const g = ctx.gesto && ctx.gesto(), pts = g && g.length ? g : ctx.sig && ctx.sig();
     if (!pts || !pts.length) return;
-    const m = svg.getScreenCTM(), P = pts.slice(0, 45).map(p => `translate(${p[0] * m.a + m.e}px, ${p[1] * m.d + m.f}px)`), n = P.length;
-    mano.animate(n === 1
-      ? [{ transform: `${P[0]} scale(1.7)`, opacity: 0 }, { transform: `${P[0]} scale(1)`, opacity: 1, offset: .3 }, { transform: `${P[0]} scale(.78)`, opacity: 1, offset: .5 }, { transform: `${P[0]} scale(1)`, opacity: 1, offset: .75 }, { transform: `${P[0]} scale(1)`, opacity: 0 }]
-      : [{ transform: P[0], opacity: 0 }, { transform: P[0], opacity: 1, offset: .15 }, ...P.slice(1).map((t, i) => ({ transform: t, opacity: 1, offset: .15 + .7 * (i + 1) / (n - 1) })), { transform: P[n - 1], opacity: 0 }],
-      { duration: n === 1 ? 1300 : 1500 + n * 20, easing: "ease-in-out" });
+    const m = svg.getScreenCTM(), tr = p => `translate(${p[0] * m.a + m.e}px, ${p[1] * m.d + m.f}px)`;
+    // Un toque: el dedo aparece, aprieta y se va. a y b: en qué parte de la demostración empieza y acaba
+    const toque = (t, a, b) => [[1.7, 0, 0], [1, 1, .3], [.78, 1, .5], [1, 1, .75], [1, 0, 1]].map(([z, o, f]) => ({ transform: `${t} scale(${z})`, opacity: o, offset: Math.round((a + (b - a) * f) * 1e4) / 1e4 }));
+    const elegir = pts === g && pts.length > 1 && !pts.arrastra;
+    let pasos, ms;
+    if (elegir) {
+      // Un toque en cada opción (hasta seis, repartidas), sin deslizarse de una a otra: deslizar no es el gesto
+      const n = Math.min(6, pts.length), P = Array.from({ length: n }, (_, i) => tr(pts[Math.round(i * (pts.length - 1) / (n - 1))]));
+      pasos = P.flatMap((t, i) => toque(t, i / n, (i + 1) / n)); ms = 640 * n;
+    } else {
+      const P = pts.slice(0, 45).map(tr), n = P.length;
+      pasos = n === 1 ? toque(P[0], 0, 1) : [{ transform: P[0], opacity: 0 }, { transform: P[0], opacity: 1, offset: .15 }, ...P.slice(1).map((t, i) => ({ transform: t, opacity: 1, offset: .15 + .7 * (i + 1) / (n - 1) })), { transform: P[n - 1], opacity: 0 }];
+      ms = n === 1 ? 1300 : 1500 + n * 20;
+    }
+    demo = mano.animate(pasos, { duration: ms, easing: elegir ? "linear" : "ease-in-out" });
   };
-  // Ayuda: late lo que toca (la pista de cada actividad) y el dedo enseña el gesto. Sale sola si se queda parado y al tocar al compañero
-  const ayuda = () => { if (over) return; if (hint) hint(); ensena(); };
+  // Ayuda: late lo que toca (la pista de cada actividad) y el dedo enseña el gesto. Sale sola si se queda parado y al tocar al
+  // compañero. Con algo cogido en el dedo, el dedo verde no sale: estorbaría
+  const ayuda = () => { if (over) return; if (hint) hint(); if (active === null || !engaged) ensena(); };
   // Acierto: el compañero se alegra y sale una marca verde donde está el dedo
   const acierto = () => {
     gesto("bien", 1300);
@@ -105,7 +122,9 @@ function tarea(c, i, next, opt = {}) {
     // Las tres casillas se marcan según la parte hecha
     progress(a, b) { const n = Math.floor(3 * a / b + 1e-9); boxes.forEach((x, k) => x.classList.toggle("ok", k < n)); if (n > cajas) acierto(); cajas = n; arm(); },
     // Paso hecho: al siguiente o, si era el último, a terminar. ms: cuánto se espera, si lo que dice la voz es largo
-    next(a, b, step, ms) { ctx.progress(a, b); later(a < b ? step : ctx.done, ms || (a < b ? 1100 : 450)); },
+    // Un acierto suelto (una pareja, un dibujo en su sitio): si no llega a marcar casilla, la marca verde y la alegría salen igual
+    acierta(a, b) { const antes = cajas; ctx.progress(a, b); if (cajas === antes) acierto(); },
+    next(a, b, step, ms) { ctx.acierta(a, b); later(a < b ? step : ctx.done, ms || (a < b ? 1100 : 450)); },
     idle(fn) { hint = fn; arm(); },
     // Lo que no es: se sacude, el compañero dice «uy» y, si la voz está callada y no lo acaba de decir, anima a probar otra vez
     no(node) {
@@ -118,6 +137,8 @@ function tarea(c, i, next, opt = {}) {
     pulse(node) { node.classList.remove("late"); node.getBoundingClientRect(); node.classList.add("late"); later(() => node.classList.remove("late"), 760); },
     // La orden por escrito solo sale si no hay voz, para que la lea quien acompaña
     orden(t) { escrito(t, true); },
+    // Sin voz, el dedo enseña también lo que se pide a mitad de una actividad (en un cuento, lo que hay que hacer después de leer)
+    muestra() { if (!voz.habla()) later(ensena, 700); },
     done() {
       if (over) return;
       over = ctx.fin = true; ctx.on = {}; ctx.sig = null;
@@ -143,6 +164,7 @@ function tarea(c, i, next, opt = {}) {
       if (ctx.on.cancel) ctx.on.cancel(); // lo que sujetaba el contacto quieto se suelta sin contar
       try { svg.releasePointerCapture(active); } catch (err) { /* ya no estaba */ }
     }
+    if (demo) { demo.cancel(); demo = null; } // en cuanto toca él, el dedo que enseña se quita
     active = e.pointerId; penOn = pen; downAt = now; movedAt = -1e9; anchor = dedo = [e.clientX, e.clientY]; tocado = Date.now();
     try { svg.setPointerCapture(e.pointerId); } catch (err) { /* puntero sin captura: sigue funcionando dentro del lienzo */ }
     arm(); engaged = !!(ctx.on.down && ctx.on.down(ctx.pt(e), e));

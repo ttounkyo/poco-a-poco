@@ -18,6 +18,7 @@ Object.assign(TAREAS, {
       const F = fichas(ctx, { ks: ventana(ctx, q, 3), ok: q, y: ty, bien: () => { ctx.say(cuantos(q, icon)); r++; ctx.next(r, 3, step, 1500); } });
       ctx.on = { ...F, down: p => { if (F.busy()) return; if (C.toca(p)) return; return F.down(p); } };
       ctx.sig = () => { if (F.busy()) return null; const t = C.falta(); return t ? centro(t) : F.sig(); };
+      ctx.gesto = () => F.busy() || C.falta() ? null : F.gesto(); // contar es seguir un orden; elegir el número, no
       // Si se queda parado: lo que falta por contar o, si ya está todo contado, los números
       ctx.idle(() => { if (F.busy()) return; const t = C.falta(); if (t) ctx.pulse(t.u); else F.pista(); });
     };
@@ -81,6 +82,7 @@ Object.assign(TAREAS, {
         ctx.say(`${NUM[b.q]} ${b.q === 1 ? "es" : "son"} ${menos ? "menos" : "más"} que ${NUM[otro]}.`); r++; ctx.next(r, 3, step, 2300);
       } };
       ctx.sig = () => busy ? null : centro(boxes.find(b => b.q === bien));
+      ctx.gesto = () => busy ? null : boxes.map(b => [b.x + b.w / 2, b.y + b.h / 2]);
       ctx.idle(() => { if (!busy) boxes.forEach(b => ctx.pulse(b.g)); });
     };
     step();
@@ -117,6 +119,7 @@ Object.assign(TAREAS, {
         bien: () => { ctx.say(menos ? `${t === 1 ? "Queda" : "Quedan"} ${cuantos(t, icon)}.` : `${N(a)} y ${N(b)} son ${NUM[t]}.`); r++; ctx.next(r, 3, step, 2600); } });
       ctx.on = { ...F, down: p => { if (F.busy()) return; if (C.toca(p)) return; return F.down(p); } };
       ctx.sig = () => { if (F.busy()) return null; const c = C.falta(); return c ? centro(c) : F.sig(); };
+      ctx.gesto = () => F.busy() || C.falta() ? null : F.gesto();
       ctx.idle(() => { if (F.busy()) return; const c = C.falta(); if (c) ctx.pulse(c.u); else F.pista(); });
       ctx.repeat = cuento; ctx.orden(cuento);
       if (r) ctx.say(cuento); else ctx.first = `${s.say} ${cuento}`;

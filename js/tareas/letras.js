@@ -127,7 +127,9 @@ Object.assign(TAREAS, {
       const nuevas = pool.filter(k => !vistas.has(SILABAS[k])), k = ctx.uno(nuevas.length ? nuevas : pool), ok = SILABAS[k];
       vistas.add(ok);
       // Nivel 1: las otras sílabas empiezan por otra letra. Después pueden empezar igual (PA, PE), que obliga a fijarse en la vocal
-      const otras = ctx.coge(todas.filter(x => x !== ok && (L > 1 || x[0] !== ok[0])), L === 3 ? 3 : 2);
+      // (desde el nivel 2, si hay una que empieza igual, sale siempre)
+      const cand = todas.filter(x => x !== ok && (L > 1 || x[0] !== ok[0])), gemelas = L > 1 ? cand.filter(x => x[0] === ok[0]) : [], una = gemelas.length ? [ctx.uno(gemelas)] : [];
+      const otras = [...una, ...ctx.coge(cand.filter(x => !una.includes(x)), (L === 3 ? 3 : 2) - una.length)];
       use(svg, k, 62, 6, 60);
       const F = fichas(ctx, { ks: [ok, ...otras], ok, y: 84, tw: L === 3 ? 42 : 52, th: 54, bien: () => { ctx.say(`${ok}, de ${nombre(k)}.`); r++; ctx.next(r, 3, step, 1500); } });
       ctx.on = F; ctx.sig = F.sig; ctx.gesto = F.gesto; ctx.idle(F.pista);
@@ -140,7 +142,8 @@ Object.assign(TAREAS, {
   // Lee y toca: una palabra escrita y tres o cuatro dibujos; se toca el de la palabra. La voz no la dice hasta que acierta
   // y, si se atasca o pide ayuda al compañero, se la dice: mejor oírla que quedarse parado
   lee(ctx, s) {
-    const { svg } = ctx, L = ctx.nivel, n = L === 1 ? 3 : 4, cortas = s.words.filter(k => [...palabra(k)].length <= [4, 6, 9][L - 1]);
+    // Nivel 1: palabras de hasta cuatro letras. Nivel 2: de hasta seis. Nivel 3: las largas, de seis a nueve
+    const { svg } = ctx, L = ctx.nivel, n = L === 1 ? 3 : 4, [de, a] = [[1, 4], [1, 6], [6, 9]][L - 1], cortas = s.words.filter(k => { const l = [...palabra(k)].length; return l >= de && l <= a; });
     const palabras = ctx.coge(cortas.length >= 3 ? cortas : s.words, 3);
     ctx.view(184, 150);
     let r = 0;

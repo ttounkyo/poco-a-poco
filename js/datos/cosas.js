@@ -35,7 +35,7 @@ const COLOR = {
 // La sílaba por la que empieza cada palabra, solo las que son una consonante y una vocal (o una vocal sola)
 const SILABAS = { pato: "PA", mesa: "ME", luna: "LU", gato: "GA", casa: "CA", coche: "CO", bici: "BI", rana: "RA", nube: "NU", dado: "DA", seta: "SE", pelota: "PE", mariposa: "MA", cama: "CA", leon: "LE", perro: "PE", conejo: "CO", cometa: "CO", cohete: "CO", camion: "CA", uva: "U", oso: "O" };
 // Por dónde va o dónde vive cada cosa: [el dibujo del sitio, cómo se dice, lo que va ahí]
-const POR_DONDE = [["camino", "por la tierra", ["coche", "tren", "bici", "autobus", "camion", "leon", "gato", "perro", "oso", "conejo"]], ["olas", "por el agua", ["barco", "pez", "rana"]], ["nube", "por el aire", ["avion", "helicoptero", "cohete", "pajaro", "mariposa"]]];
+const POR_DONDE = [["camino", "por la tierra", ["coche", "tren", "bici", "autobus", "camion", "leon", "gato", "perro", "oso", "conejo"]], ["olas", "por el agua", ["barco", "pez"]], ["nube", "por el aire", ["avion", "helicoptero", "cohete", "pajaro", "mariposa"]]];
 const ANIMALES = ["leon", "gato", "perro", "oso", "conejo", "pato", "pajaro", "pez", "rana", "mariposa", "tortuga"];
 const TRANSPORTES = ["coche", "tren", "avion", "barco", "bici", "autobus", "camion", "helicoptero", "cohete"];
 const ESPACIO = ["sol", "luna", "estrella", "tierra", "saturno", "cohete", "astronauta", "cometa", "ovni"];

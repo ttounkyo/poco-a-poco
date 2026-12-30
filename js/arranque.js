@@ -17,4 +17,6 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || Q.has("sw
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { sw.register("sw.js").then(reg => reg.update()).catch(() => {}); alDia(); } });
 }
 if (PRUEBA) window.pap = { st, ctx: () => actual, home, abre: (id, i, opt = {}) => { const c = CUADERNOS.find(c => c.id === id); tarea(c, i, () => { if (!opt.queda) libro(c); }, opt); } };
+// Si la portada se quedó en «HASTA MAÑANA» y al volver a la app ya es otro día (o la familia le ha dado más tiempo), se pinta otra vez
+document.addEventListener("visibilitychange", () => { if (!document.hidden && app.querySelector(".descanso") && !agotado()) home(); });
 home();

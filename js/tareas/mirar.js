@@ -126,6 +126,8 @@ Object.assign(TAREAS, {
       cancel: () => { on = false; }
     };
     ctx.sig = () => [head(), ...camino(path.length ? path[path.length - 1] : [0, 0], meta).slice(path.length ? 1 : 0).map(mid)];
+    // El dedo enseña el gesto, no el camino: al empezar, de la puerta a la primera casilla (siempre es la misma); después, dónde está el punto
+    ctx.gesto = () => path.length ? [head()] : arrastre([puerta, mid([0, 0])]);
     ctx.idle(() => ctx.pulse(dot));
     pinta();
   },
@@ -186,6 +188,8 @@ Object.assign(TAREAS, {
       cancel: () => { a = sel = null; marca(null); vis(rubber, false); }
     };
     ctx.sig = () => { const u = items.find(t => !t.done && !t.lado); return u ? [u.c, items.find(t => t.lado && t.par === u.par).c] : null; };
+    // El dedo va de uno a todos los del otro lado, sin decir cuál es su pareja
+    ctx.gesto = () => { const u = sel || items.find(t => !t.done && !t.lado); return u ? arrastre([u.c, ...items.filter(t => !t.done && t.lado !== u.lado).map(t => t.c)]) : null; };
     ctx.idle(() => { const u = sel || items.find(t => !t.done && !t.lado); if (u) ctx.pulse(u.g); });
   },
 
@@ -228,6 +232,7 @@ Object.assign(TAREAS, {
         busy = true; r++; ctx.next(r, 3, step);
       } };
       ctx.sig = () => busy ? null : [[its.find(t => t.ok && !t.done).cx, 38]];
+      ctx.gesto = () => busy ? null : its.filter(t => !t.done).map(t => [t.cx, 38]);
       ctx.idle(() => { if (!busy) its.forEach(t => { if (!t.done) ctx.pulse(t.g); }); });
     };
     step();
@@ -300,7 +305,7 @@ Object.assign(TAREAS, {
       abiertas = []; a.done = b.done = true; hechas++;
       [a, b].forEach(c => { c.bg.setAttribute("stroke-width", 2.2); c.bg.setAttribute("fill", "#fff"); if (vista) c.g.setAttribute("opacity", .32); });
       if (!guiado) ctx.say(llama(a.k));
-      ctx.progress(hechas, np);
+      ctx.acierta(hechas, np);
       if (hechas === np) { clear(meta); return later(ctx.done, 900); }
       if (guiado) later(pide, 700);
     } };
@@ -310,6 +315,7 @@ Object.assign(TAREAS, {
       const c = sigue ? cards.find(c => c !== abiertas[0] && c.k === abiertas[0].k) : cards.find(c => libre(c) && (!guiado || c.k === orden[hechas]));
       return c ? centro(c) : null;
     };
+    ctx.gesto = () => { const l = cards.filter(c => !c.done && !c.open); return hechas < np && l.length ? l.map(c => [c.x + c.w / 2, c.y + c.h / 2]) : null; };
     // Si se queda parado: con pareja pedida late la tarjeta de arriba, que es la que dice qué buscar; si no, las que quedan
     ctx.idle(() => { if (guiado) ctx.pulse(meta); else cards.forEach(c => { if (!c.done && !c.open) ctx.pulse(c.g); }); });
     if (guiado) pide(true);
@@ -347,7 +353,9 @@ Object.assign(TAREAS, {
     ctx.on = { down: (p, e) => {
       const w = sw.find(w => inBox(p, w));
       if (w) { cur = w.k; sw.forEach(o => vis(o.ring, o === w)); return; }
-      const part = under(e);
+      // En un móvil las formas pequeñas miden menos que una yema: si no cae dentro de ninguna, vale la más cercana del color cogido
+      const cerca = () => { if (!cur) return; let m, d = ctx.tol(); for (const t of parts) if (!t.done && t.k === cur) { const q = dist(p, [t.lx, t.ly]); if (q <= d) { d = q; m = t; } } return m; };
+      const part = under(e) || cerca();
       if (!part || part.done) return;
       if (!cur) return ctx.pulse(pal);
       if (cur !== part.k) return ctx.no(part.g);
@@ -356,6 +364,8 @@ Object.assign(TAREAS, {
       if (parts.every(t => t.done)) ctx.done();
     } };
     ctx.sig = () => { const t = parts.find(t => !t.done); return !t ? null : cur !== t.k ? centro(sw[t.k - 1]) : [[t.lx, t.ly]]; };
+    // El dedo pasa por los colores o, con un color ya cogido, por las formas que quedan: el número lo mira él
+    ctx.gesto = () => { const q = parts.filter(t => !t.done); return !q.length ? null : cur && q.some(t => t.k === cur) ? q.map(t => [t.lx, t.ly]) : sw.map(w => [w.x + w.w / 2, w.y + w.h / 2]); };
     ctx.idle(() => { const t = cur && parts.find(t => !t.done && t.k === cur); ctx.pulse(t ? t.lab : pal); });
   },
 
@@ -385,6 +395,7 @@ Object.assign(TAREAS, {
       later(() => { zs.forEach(z => vis(z.ring, false)); busy = false; give(); }, 1300);
     } };
     ctx.sig = () => busy ? null : centro(zs.find(z => z.name === orders[o].want[k]));
+    ctx.gesto = () => busy ? null : zs.filter(z => !orders[o].want.slice(0, k).includes(z.name)).map(z => [z.x + z.w / 2, z.y + z.h / 2]);
     // Si pasa un buen rato sin acertar, la orden se repite una sola vez; para oírla más veces está la oreja
     ctx.idle(() => { if (!busy && ++avisos === 2) ctx.say(ctx.repeat); });
     give(true);
@@ -396,7 +407,9 @@ Object.assign(TAREAS, {
   // grupos: [[dibujo del grupo, cómo se dice, lo que va ahí]]; de cada grupo solo cuentan los dibujos que estén en icons
   clasifica(ctx, s) {
     const { svg } = ctx, G = s.grupos.map(([icon, dice, de]) => ({ icon, dice, de: de.filter(k => s.icons.includes(k)) })).filter(g => g.de.length), nb = G.length;
-    const lista = ctx.baraja(G.flatMap((g, gi) => g.de.map(k => [k, gi]))).slice(0, 6), total = lista.length;
+    // Seis dibujos, y al menos uno de cada sitio, para que ninguno se quede vacío toda la partida
+    const fijos = G.map((g, gi) => [ctx.uno(g.de), gi]), resto = ctx.baraja(G.flatMap((g, gi) => g.de.map(k => [k, gi])).filter(([k]) => !fijos.some(f => f[0] === k)));
+    const lista = ctx.baraja([...fijos, ...resto.slice(0, Math.max(0, 6 - fijos.length))]), total = lista.length;
     ctx.view(184, 150);
     const bw = Math.min(54, 172 / nb - 6), bx = i => (184 - nb * bw - (nb - 1) * 8) / 2 + i * (bw + 8);
     const bins = G.map((g, i) => {
@@ -425,12 +438,18 @@ Object.assign(TAREAS, {
     ctx.on = {
       down: p => { if (busy) return; const b = bins.find(b => inBox(p, b)); if (b) return void suelta(b); if (!inBox(p, cosa)) return; drag = { p0: p }; return true; },
       move: p => { if (drag) mueve(p[0] - drag.p0[0], p[1] - drag.p0[1]); },
-      up: p => { if (!drag) return; drag = null; const b = bins.find(b => inBox(p, b)); if (b) suelta(b); else mueve(0, 0, true); },
+      up: p => {
+        if (!drag) return;
+        const c = [92 + p[0] - drag.p0[0], 39 + p[1] - drag.p0[1]]; drag = null;
+        // Vale el sitio donde está el dedo o, si no, aquel en el que ha quedado el centro del dibujo (con un poco de margen por arriba)
+        const b = bins.find(b => inBox(p, b)) || bins.find(b => c[0] >= b.x && c[0] <= b.x + b.w && c[1] >= b.y - 14 && c[1] <= b.y + b.h);
+        if (b) suelta(b); else mueve(0, 0, true);
+      },
       cancel: () => { if (drag) { drag = null; mueve(0, 0, true); } }
     };
     ctx.sig = () => busy ? null : centro(bins[lista[r][1]]);
-    ctx.gesto = () => busy ? null : [[92, 39], ...bins.map(b => [b.x + b.w / 2, b.y + 30])]; // del dibujo a los grupos, sin decir cuál
-    ctx.idle(() => { if (!busy) ctx.pulse(cosa.g); });
+    ctx.gesto = () => busy ? null : arrastre([[92, 39], ...bins.map(b => [b.x + b.w / 2, b.y + 30])]); // del dibujo a los grupos, sin decir cuál
+    ctx.idle(() => { if (!busy && !drag) ctx.pulse(cosa.g); }); // con el dibujo cogido no late: el latido se lo quitaría del dedo
     sale();
   }
 });

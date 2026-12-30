@@ -14,7 +14,7 @@ function home() {
   </main>`);
   pintaSellos();
   app.querySelectorAll(".libro").forEach(b => b.addEventListener("click", () => {
-    if (!fuera) return libro(CUADERNOS.find(c => c.id === b.dataset.c));
+    if (!agotado()) return libro(CUADERNOS.find(c => c.id === b.dataset.c)); // se mira el reloj al tocar: la portada puede llevar pintada desde ayer
     if (Date.now() - dichoAt > 4000) { dichoAt = Date.now(); voz.say("Por hoy ya está. Mañana, más."); } // el tiempo de hoy se ha acabado
   }));
   app.querySelector(".yo").addEventListener("click", yo);

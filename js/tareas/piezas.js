@@ -38,7 +38,8 @@ function fichas(ctx, o) {
       const { t, p0, far } = drag; drag = null;
       // Si el dedo acaba cerca de donde empezó, ha sido un toque aunque resbale un poco; si no, cuenta dónde suelta la ficha
       const tap = dist(p, p0) < t.w / 3, c = [t.x + t.w / 2 + p[0] - p0[0], t.y + t.h / 2 + p[1] - p0[1]];
-      const over = tap || (!!gap && Math.abs(c[0] - gap.x - gap.w / 2) < gap.w / 2 + 16 && Math.abs(c[1] - gap.y - gap.h / 2) < gap.h / 2 + 16);
+      // Sin hueco al que llevarla, también es elegirla levantar el dedo dentro de la ficha o subirla hacia el dibujo o la palabra
+      const over = tap || (gap ? Math.abs(c[0] - gap.x - gap.w / 2) < gap.w / 2 + 16 && Math.abs(c[1] - gap.y - gap.h / 2) < gap.h / 2 + 16 : inBox(p, t) || c[1] < t.y);
       if (over && t.k === o.ok) return right(t);
       off(t, 0, 0, true); if (over) later(() => ctx.no(t.g), far ? 230 : 0); // una que no es vuelve a su sitio y dice que no
     },
@@ -137,4 +138,6 @@ const distintas = (ctx, list, n) => { const out = []; for (const k of ctx.baraja
 // Cada una recibe ctx (el lienzo y lo común: avance, voz, pistas, el nivel y el sorteo) y s (de dónde saca lo suyo esa hoja).
 // Ninguna tiene fallos que borrar: lo que no toca, simplemente no avanza.
 // ctx.sig() dice qué habría que tocar ahora (un punto) o por dónde arrastrar (varios): sirve para probarlas de principio a fin.
+// Para ctx.gesto: estos puntos son un arrastre (el dedo los recorre). Sin esto son opciones para elegir, y el dedo las toca una a una
+const arrastre = pts => Object.assign(pts, { arrastra: true });
 const TAREAS = {};
