@@ -55,10 +55,15 @@ const TIPOS = {
   lee: { t: "LEE Y TOCA", say: "Lee la palabra y toca su dibujo.",
     you: "Hay una palabra escrita y varios dibujos: toca el de la palabra. La voz no la dice hasta que acierta; si se atasca unos segundos, o toca a su compañero, se la dice. Nivel 1: palabras de hasta cuatro letras y dibujos que empiezan por letras distintas. Después, palabras más largas y dibujos que empiezan igual." },
   puzle: { t: "PUZLE", say: "Puzle. Lleva cada pieza a su sitio.",
-    you: "Un dibujo partido en piezas, como un puzle de cartón: arrastra cada una desde la bandeja hasta su sitio en el tablero. Si es la suya, encaja; si la suelta en el hueco de otra, vuelve a la bandeja. Las piezas del borde llevan un trozo del marco: son las más fáciles para empezar. Nivel 1: cuatro piezas y el dibujo se ve debajo, en clarito. Nivel 2: seis piezas. Nivel 3: nueve piezas y debajo solo queda la forma de cada hueco; el dibujo entero está al lado, en pequeño, para mirarlo." }
+    you: "Un dibujo partido en piezas, como un puzle de cartón: arrastra cada una desde la bandeja hasta su sitio en el tablero. Si es la suya, encaja; si la suelta en el hueco de otra, vuelve a la bandeja. Todas llevan un trozo del marco; las de las esquinas, con dos lados rectos, son las más fáciles para empezar. Nivel 1: cuatro piezas y el dibujo se ve debajo, en clarito. Nivel 2: seis piezas. Nivel 3: ocho piezas, con dos dibujos, y debajo solo queda la forma de cada hueco; la tarjeta entera sale aparte, en pequeño, para mirarla." }
 };
 let turno = 0;
 const hoja = (type, extra = {}) => ({ type, ...TIPOS[type], move: MOVES[turno++ % MOVES.length], ...extra });
+// Los puzles de la clase de puzles: el número de piezas es fijo (4, 6, 8 o 10) y con el nivel cambia la ayuda.
+// En los de dos dibujos (8 y 10) no van los dibujos altos y estrechos (el cohete, el conejo, el árbol): dejarían piezas casi vacías.
+// n: cuántas piezas; num: el número con letras, para la voz; como: lo que tiene de particular, para quien acompaña
+const puzleDe = (n, num, como, icons) => hoja("puzle", { t: `PUZLE DE ${n} PIEZAS`, say: `Puzle de ${num} piezas. Lleva cada pieza a su sitio.`, piezas: n, icons,
+  you: `${como} Aquí las piezas son siempre ${num}: con el nivel cambia la ayuda. Nivel 1: el dibujo se ve debajo, en clarito. Nivel 2: debajo solo queda la forma de cada hueco, y la tarjeta entera sale aparte, en pequeño, para mirarla. Nivel 3: el tablero está vacío, sin los huecos marcados: hay que fijarse en la tarjeta pequeña.` });
 
 const CUADERNOS = [
   { id: "vocales", n: 1, title: "LAS VOCALES", name: "Las vocales", icon: "A",
@@ -127,7 +132,7 @@ const CUADERNOS = [
       hoja("memo", { t: "PAREJAS DE FORMAS", icons: FORMAS }),
       hoja("rows5", { t: "TOCA EL MÁS GRANDE", say: "Toca el más grande.", de: "grande", icons: FORMAS, you: "En cada fila hay cinco tamaños: toca solo el más grande. Con el nivel se parecen más y, en el 3, a veces pide el más pequeño." }),
       hoja("listen", { icons: FORMAS }),
-      hoja("puzle", { icons: FORMAS, you: "Una forma partida en piezas, como un puzle de cartón: arrastra cada una desde la bandeja hasta su sitio. Al juntarlas se ve de qué está hecha: los trozos curvos hacen un círculo y las cuatro esquinas, un cuadrado. Nivel 1: cuatro piezas y la forma se ve debajo, en clarito. Nivel 2: seis piezas. Nivel 3: nueve, y debajo solo queda el hueco de cada una, con la forma entera al lado, en pequeño." })
+      hoja("puzle", { icons: FORMAS, you: "Una forma partida en piezas, como un puzle de cartón: arrastra cada una desde la bandeja hasta su sitio. Al juntarlas se ve de qué está hecha: los trozos curvos hacen un círculo y las cuatro esquinas, un cuadrado. Nivel 1: cuatro piezas y la forma se ve debajo, en clarito. Nivel 2: seis piezas. Nivel 3: ocho piezas, con dos formas, y debajo solo queda el hueco de cada una, con la tarjeta entera aparte, en pequeño." })
     ] },
   { id: "espacio", n: 6, title: "LOS PLANETAS", name: "Los planetas", icon: "saturno",
     facts: ["Alrededor del Sol giran ocho planetas. Nosotros vivimos en la Tierra, el tercero.", "Júpiter es el más grande de todos y Saturno tiene unos anillos enormes.", "La Luna da vueltas alrededor de la Tierra y no tiene luz propia: brilla porque la ilumina el Sol."],
@@ -174,8 +179,8 @@ const CUADERNOS = [
         you: "Sale un animal cada vez y abajo hay tres sitios: el camino (los que andan por la tierra), las olas (los que nadan) y la nube (los que vuelan). Lo arrastra a su sitio o toca el sitio." }),
       hoja("puzle", { icons: ANIMALES })
     ] },
-  { id: "juegos", n: 9, title: "PUNTOS Y LABERINTOS", name: "Puntos, laberintos, parejas y puzles", icon: "laberinto",
-    facts: ["Son los juegos de mirar bien y pensar antes de mover el dedo.", "En las parejas, decid en voz alta lo que sale en cada tarjeta: nombrarlo ayuda a recordarlo.", "En los laberintos, primero se mira el camino con los ojos y después se hace con el dedo. Y en los puzles, primero las piezas del borde."],
+  { id: "juegos", n: 9, title: "PUNTOS Y LABERINTOS", name: "Puntos, laberintos y parejas", icon: "laberinto",
+    facts: ["Son los juegos de mirar bien y pensar antes de mover el dedo.", "En las parejas, decid en voz alta lo que sale en cada tarjeta: nombrarlo ayuda a recordarlo.", "En los laberintos, primero se mira el camino con los ojos y después se hace con el dedo."],
     sheets: [
       hoja("dots", { figs: Object.keys(FIGURAS) }),
       hoja("maze", { from: [...ANIMALES, "coche", "cohete", "astronauta"], to: ["casa", "luna", "arbol", "estrella", "manzana"] }),
@@ -187,10 +192,18 @@ const CUADERNOS = [
       hoja("memo", { t: "BUSCA LA PAREJA", de: "dicho", icons: DIBUJOS,
         you: "Las tarjetas están boca abajo. Arriba, con el borde verde, sale la pareja que hay que buscar, y la voz la dice («Busca los dos leones»). Puede levantar las que quiera para mirar: las que no son se vuelven a esconder solas y no cuentan como fallo; solo se quedan a la vista las dos que se piden. Nivel 1, ocho tarjetas; después, doce." }),
       hoja("memo", { icons: DIBUJOS }),
-      hoja("colorkey", { scenes: ["cohete", "barco", "campo", "planetas"] }),
-      hoja("puzle", { icons: ["cohete", "casa", "coche", "barco", "arbol", "flor", "sol", "tren", "avion", "seta", "manzana", "globo", ...ANIMALES, ...FORMAS] })
+      hoja("colorkey", { scenes: ["cohete", "barco", "campo", "planetas"] })
     ] },
-  { id: "cuentos", n: 10, title: "LOS CUENTOS", name: "Los cuentos", icon: "libro", rato: 1,
+  // Los puzles, de menos a más piezas. Con el rato de cuatro tareas salen los cuatro seguidos
+  { id: "puzles", n: 10, title: "LOS PUZLES", name: "Los puzles", icon: "puzle",
+    facts: ["Un puzle se empieza por las esquinas, que tienen dos lados rectos, y se sigue por el borde.", "Antes de mover una pieza, que diga qué ve en ella: «una oreja», «una rueda», «un trozo de marco amarillo».", "Con los puzles de cartón pasa lo mismo: vale más uno de pocas piezas hecho muchas veces que uno enorme a medias."],
+    sheets: [
+      puzleDe(4, "cuatro", "Una forma en cuatro piezas, todas de esquina: el más fácil.", FORMAS),
+      puzleDe(6, "seis", "Un animal en seis piezas: cuatro esquinas y dos del borde.", ANIMALES),
+      puzleDe(8, "ocho", "Dos transportes, uno al lado del otro, en ocho piezas. Ayuda separar primero las de cada dibujo: cada uno va dentro de su marco, casi siempre de otro color.", TRANSPORTES.filter(k => k !== "cohete")),
+      puzleDe(10, "diez", "Dos dibujos, uno al lado del otro, en diez piezas: el más largo. Las dos piezas del centro llevan el marco de los dos dibujos.", ["sol", "casa", "luna", "estrella", "seta", "manzana", "pelota", ...ANIMALES.filter(k => k !== "conejo")])
+    ] },
+  { id: "cuentos", n: 11, title: "LOS CUENTOS", name: "Los cuentos", icon: "libro", rato: 1,
     facts: ["Leer empieza por seguir las palabras con el dedo, de izquierda a derecha. Eso es lo que hace aquí.", "Las frases son cortas y se repiten a propósito: así, a la tercera, ya «lee» la primera palabra él solo.", "Al acabar, pedidle que os cuente el cuento con sus palabras. Y seguid leyéndole cuentos de verdad cada día."],
     sheets: [
       hoja("cuento", { t: "EL VIAJE", cuento: "viaje" }),

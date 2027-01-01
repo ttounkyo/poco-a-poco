@@ -30,7 +30,7 @@ const COLOR = {
   seta: "#f49a8f", dado: "#ffffff", leon: "#f6c46a", perro: "#dcc6b0", conejo: "#f1eee8", pajaro: "#8fd3f7", rana: "#9ddc8f", mariposa: "#cfa2e8", tortuga: "#b5dc7a",
   avion: "#d5e6fb", tren: "#9ecbf3", bici: "#bfe3a2", autobus: "#ffd45e", camion: "#f5a77a", helicoptero: "#b9a7ea",
   circulo: "#f58f8f", cuadrado: "#8fc4f5", triangulo: "#ffd95a", rectangulo: "#9ad79f", rombo: "#cfa2e8", ovalo: "#ffb38a", corazon: "#f58f9f",
-  iglu: "#e6f3ff", uva: "#b693e6", formas: "#cfe6ff", libro: "#ffe9b3", camino: "#d9cdbf", olas: "#9ccdf2"
+  iglu: "#e6f3ff", uva: "#b693e6", formas: "#cfe6ff", libro: "#ffe9b3", puzle: "#cdb9f0", camino: "#d9cdbf", olas: "#9ccdf2"
 };
 // La sílaba por la que empieza cada palabra, solo las que son una consonante y una vocal (o una vocal sola)
 const SILABAS = { pato: "PA", mesa: "ME", luna: "LU", gato: "GA", casa: "CA", coche: "CO", bici: "BI", rana: "RA", nube: "NU", dado: "DA", seta: "SE", pelota: "PE", mariposa: "MA", cama: "CA", leon: "LE", perro: "PE", conejo: "CO", cometa: "CO", cohete: "CO", camion: "CA", uva: "U", oso: "O" };

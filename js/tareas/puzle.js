@@ -2,43 +2,83 @@
 "use strict";
 
 Object.assign(TAREAS, {
-  // Uno de los dibujos que ya hay (un animal, una forma…) hecho tarjeta, con su marco, y partido en piezas con salientes, como
-  // las de un puzle de cartón. Las piezas esperan revueltas en la bandeja y se arrastran al tablero: soltada en su sitio (o
-  // cerca), encaja; en el hueco de otra, vuelve a la bandeja y dice que no; en cualquier otra parte, vuelve sin más.
-  // Nivel 1: cuatro piezas y el dibujo se ve debajo, en clarito. Nivel 2: seis piezas. Nivel 3: nueve, y debajo solo queda la
-  // forma de cada hueco, con la tarjeta entera en pequeño al lado para mirarla.
-  // Ninguna pieza es igual que otra, aunque le toque un trozo sin dibujo: las del borde llevan su parte del marco, y hasta
-  // con nueve piezas no hay dos con los mismos lados rectos.
+  // Uno o dos de los dibujos que ya hay (animales, formas…) hechos tarjeta, con su marco, y la tarjeta partida en piezas con
+  // salientes, como las de un puzle de cartón. Las piezas esperan revueltas en la bandeja y se arrastran al tablero: soltada en
+  // su sitio (o cerca), encaja; en el hueco de otra, vuelve a la bandeja y dice que no; en cualquier otra parte, vuelve sin más.
+  // Cuatro, seis, ocho o diez piezas (2 × 2, 3 × 2, 4 × 2 y 5 × 2). Con ocho y con diez la tarjeta lleva dos dibujos, uno al
+  // lado del otro y cada uno con su marco: así las piezas salen casi cuadradas y todas llevan algo.
+  // Si la hoja dice cuántas piezas (`piezas`), el nivel solo cambia la ayuda. Nivel 1: el dibujo se ve debajo, en clarito.
+  // Nivel 2: debajo solo queda la forma de cada hueco, con la tarjeta entera aparte, en pequeño, para mirarla. Nivel 3: ni los
+  // huecos: el tablero vacío y la tarjeta pequeña. Si no lo dice, crece con el nivel: cuatro y seis piezas con el dibujo
+  // debajo, y ocho con los huecos y la tarjeta pequeña.
+  // Ninguna pieza es igual que otra, aunque le toque un trozo sin dibujo: las del borde llevan su parte del marco y los
+  // salientes se sortean hasta que no hay dos piezas con el mismo contorno.
   puzle(ctx, s) {
-    const { svg } = ctx, L = ctx.nivel, k = ctx.otra(s.icons);
-    // Lo que se parte: lo que ocupa el dibujo dentro de su caja de 100 × 100, con sitio para el marco, y ni muy ancho ni muy alto
-    const mide = el("g", {}, svg); mide.innerHTML = ICONS[k];
-    let bb = null; try { bb = mide.getBBox(); } catch (e) { /* sin medida, vale la caja entera */ }
-    mide.remove();
-    if (!bb || !(bb.width > 0 && bb.height > 0)) bb = { x: 10, y: 10, width: 80, height: 80 };
-    let rw = bb.width + 20, rh = bb.height + 20;
-    const prop = Math.max(.8, Math.min(1.35, rw / rh)); if (rw / rh > prop) rh = rw / prop; else rw = rh * prop;
-    // z: de las medidas del dibujo a las del lienzo; P × Q: la tarjeta; (ix, iy): la esquina de lo que se ve del dibujo
-    const z = 92 / Math.max(rw, rh), P = rw * z, Q = rh * z, ix = bb.x + bb.width / 2 - rw / 2, iy = bb.y + bb.height / 2 - rh / 2;
-    const [cols, rows] = L === 1 ? [2, 2] : L === 3 ? [3, 3] : P >= Q ? [3, 2] : [2, 3], w = P / cols, h = Q / rows, n = cols * rows;
+    // Por escrito, el renglón de la instrucción tiene que estar ya puesto antes de medir el lienzo, porque le quita alto
+    ctx.orden(s.say);
+    const { svg } = ctx, L = ctx.nivel, fijas = [4, 6, 8, 10].includes(s.piezas);
+    const n = fijas ? s.piezas : [4, 6, 8][L - 1], ayuda = fijas ? L : L < 3 ? 1 : 2; // ayuda: 1, el dibujo debajo; 2, los huecos y la tarjeta pequeña; 3, solo la tarjeta pequeña
+    // El color del marco de cada dibujo. Con ocho y diez piezas van dos dibujos, y el segundo se busca con un marco de otro color
+    // (bien distinto, si lo hay): así las piezas de cada uno se distinguen también por el marco
+    const tono = q => st.tema !== "tinta" && COLOR[q] && COLOR[q] !== "#ffffff" ? COLOR[q] : "#dfe2ea";
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), lejos = (a, b) => rgb(a).reduce((t, v, i) => t + Math.abs(v - rgb(b)[i]), 0) > 100;
+    const k = ctx.otra(s.icons), resto = s.icons.filter(x => x !== k), otros = resto.filter(x => lejos(tono(x), tono(k)));
+    const ks = n > 6 && resto.length ? [k, ctx.uno(otros.length ? otros : resto)] : [k], m = ks.length;
+    // Lo que se parte: lo que ocupa cada dibujo dentro de su caja de 100 × 100, con sitio para el marco, y ni muy ancho ni muy
+    // alto. Con dos dibujos, las dos mitades miden lo mismo y cada dibujo va centrado en la suya
+    const bbs = ks.map(q => {
+      const g = el("g", {}, svg); g.innerHTML = ICONS[q];
+      let b = null; try { b = g.getBBox(); } catch (e) { /* sin medida, vale la caja entera */ }
+      g.remove();
+      return b && b.width > 0 && b.height > 0 ? b : { x: 10, y: 10, width: 80, height: 80 };
+    });
+    let rw = Math.max(...bbs.map(b => b.width)) + 20, rh = Math.max(...bbs.map(b => b.height)) + 20;
+    const prop = Math.max(n === 10 ? 1 : .8, Math.min(n === 10 ? 1.5 : 1.35, rw / rh)); if (rw / rh > prop) rh = rw / prop; else rw = rh * prop;
+    // z: de las medidas del dibujo a las del lienzo; M × Q: cada mitad; P × Q: la tarjeta entera
+    const z = 92 / Math.max(rw, rh), M = rw * z, P = M * m, Q = rh * z;
+    const [cols, rows] = n === 4 ? [2, 2] : n === 6 ? (P >= Q ? [3, 2] : [2, 3]) : [n / 2, 2], w = P / cols, h = Q / rows;
     const T = Math.min(w, h) * .24, K = T * 1.04, cw = w + 2 * K + 3, ch = h + 2 * K + 3; // el saliente, lo que sobresale y el sitio de cada pieza en la bandeja
-    // Con la pantalla tumbada, el tablero va a la izquierda y la bandeja a la derecha; de pie, el tablero arriba y la bandeja debajo
-    const marco = svg.getBoundingClientRect ? svg.getBoundingClientRect() : null, tumbado = !!marco && marco.width > marco.height * 1.2;
-    const tx = tumbado ? 4 + P + 10 : (184 - cols * cw) / 2, ty = tumbado ? 3 : 4 + Q + 8;
-    const W = tumbado ? tx + cols * cw + 3 : 184, H = ty + rows * ch + 1;
-    const bx = tumbado ? 4 : (184 - P) / 2, by = tumbado && L < 3 ? (H - Q) / 2 : 4;
+    // Dónde va cada cosa. El tablero y la bandeja pueden ir uno al lado de la otra («lado») o uno encima de la otra («bajo»), la
+    // bandeja con más o menos columnas, y la tarjeta pequeña debajo del tablero, a su izquierda o encima («alto»). Se prueban
+    // todas las maneras y se queda la que deja las piezas más grandes en el lienzo que hay: así vale para la tableta y el móvil,
+    // de pie y tumbados, y para los tableros anchos de ocho y diez piezas
+    const marco = svg.getBoundingClientRect ? svg.getBoundingClientRect() : null, aw = marco && marco.width > 0 ? marco.width : 4, ah = marco && marco.height > 0 ? marco.height : 3;
+    const e = .4, mw = ayuda > 1 ? P * e : 0, mh = ayuda > 1 ? Q * e : 0;
+    let sale = null;
+    for (let tc = 1; tc <= n; tc++) {
+      const TH = Math.ceil(n / tc) * ch, TW = tc * cw;
+      const mira = (modo, W, H) => { const esc = Math.min(aw / W, ah / H); if (!sale || esc > sale.esc * 1.001) sale = { modo, tc, W, H, esc }; };
+      mira("lado", 4 + P + 10 + TW + 3, Math.max(Q + (mh ? 7 + mh : 0) + 8, TH + 4));
+      mira("bajo", Math.max(P + (mw ? mw + 8 : 0), TW) + 8, 4 + Q + 8 + TH + 1);
+      if (mh) mira("alto", Math.max(P, TW) + 8, 4 + mh + 6 + Q + 8 + TH + 1);
+    }
+    const { modo, tc, W, H } = sale, TW = tc * cw, TH = Math.ceil(n / tc) * ch;
+    let bx, by, tx, ty, mx, my; // la esquina del tablero, la de la bandeja y la de la tarjeta pequeña
+    if (modo === "lado") { bx = 4; by = (H - Q - (mh ? 7 + mh : 0)) / 2; tx = 4 + P + 10; ty = (H - TH) / 2; mx = bx + (P - mw) / 2; my = by + Q + 7; }
+    else {
+      const fila = P + (modo === "bajo" && mw ? mw + 8 : 0), x0 = (W - fila) / 2;
+      by = modo === "alto" ? 4 + mh + 6 : 4; bx = x0 + fila - P; tx = (W - TW) / 2; ty = by + Q + 8;
+      mx = modo === "alto" ? (W - mw) / 2 : x0; my = modo === "alto" ? 4 : by + (Q - mh) / 2;
+    }
     ctx.view(W, H);
     const f = v => +v.toFixed(2);
-    // La tarjeta entera, con la esquina en (0, 0): fondo blanco, marco del color del dibujo y el dibujo
-    const tono = st.tema !== "tinta" && COLOR[k] && COLOR[k] !== "#ffffff" ? COLOR[k] : "#dfe2ea";
+    // La tarjeta entera, con la esquina en (0, 0): fondo blanco y, en cada mitad, el marco del color de su dibujo y el dibujo
     const tarjeta = (g, fondo) => {
       if (fondo) el("rect", { width: f(P), height: f(Q), fill: "#fff", stroke: "none" }, g);
-      el("rect", { x: 3, y: 3, width: f(P - 6), height: f(Q - 6), rx: 4.5, fill: "none", stroke: tono, "stroke-width": 2.4 }, g);
-      use(g, k, f(-ix * z), f(-iy * z), f(100 * z));
+      ks.forEach((q, i) => {
+        el("rect", { x: f(i * M + 3), y: 3, width: f(M - 6), height: f(Q - 6), rx: 4.5, fill: "none", stroke: tono(q), "stroke-width": 2.4 }, g);
+        use(g, q, f(i * M + M / 2 - (bbs[i].x + bbs[i].width / 2) * z), f(Q / 2 - (bbs[i].y + bbs[i].height / 2) * z), f(100 * z));
+      });
     };
-    // Los cortes: cada raya entre dos piezas lleva un saliente hacia un lado o hacia el otro, a suertes
+    // Los cortes: cada raya entre dos piezas lleva un saliente hacia un lado o hacia el otro, a suertes. Se sortea otra vez
+    // mientras haya dos piezas con el mismo contorno (con ocho y diez piezas, las del medio de cada fila tienen los mismos lados rectos)
     const signo = () => ctx.rand() < .5 ? 1 : -1;
-    const V = Array.from({ length: rows }, () => Array.from({ length: cols - 1 }, signo)), Hz = Array.from({ length: rows - 1 }, () => Array.from({ length: cols }, signo));
+    let V, Hz, vueltas = 0;
+    // El contorno de una pieza: cómo es cada lado (arriba, derecha, abajo, izquierda): 0, recto; 1 o -1, el saliente hacia un lado o hacia el otro
+    const contorno = (c, r) => [r ? Hz[r - 1][c] : 0, c < cols - 1 ? -V[r][c] : 0, r < rows - 1 ? -Hz[r][c] : 0, c ? V[r][c - 1] : 0];
+    do {
+      V = Array.from({ length: rows }, () => Array.from({ length: cols - 1 }, signo)); Hz = Array.from({ length: rows - 1 }, () => Array.from({ length: cols }, signo));
+    } while (new Set(Array.from({ length: n }, (_, i) => String(contorno(i % cols, Math.floor(i / cols))))).size < n && ++vueltas < 200);
     // Un lado de una pieza, de a hasta b: recto si es borde de la tarjeta (sg 0) o con el saliente hacia dentro o hacia fuera.
     // El saliente es simétrico: la pieza de al lado recorre la misma raya al revés y le sale la misma curva
     const lado = (a, b, sg) => {
@@ -48,39 +88,41 @@ Object.assign(TAREAS, {
       return `L${p(-.46, 0)}C${p(-.19, 0)} ${p(-.23, .27)} ${p(-.35, .38)}C${p(-.58, .69)} ${p(-.35, 1.04)} ${p(0, 1.04)}C${p(.35, 1.04)} ${p(.58, .69)} ${p(.35, .38)}C${p(.23, .27)} ${p(.19, 0)} ${p(.46, 0)}L${f(b[0])} ${f(b[1])}`;
     };
     const forma = (c, r) => {
-      const A = [c * w, r * h], B = [A[0] + w, A[1]], D = [A[0], A[1] + h], E = [A[0] + w, A[1] + h];
-      return `M${f(A[0])} ${f(A[1])}${lado(A, B, r ? Hz[r - 1][c] : 0)}${lado(B, E, c < cols - 1 ? -V[r][c] : 0)}${lado(E, D, r < rows - 1 ? -Hz[r][c] : 0)}${lado(D, A, c ? V[r][c - 1] : 0)}Z`;
+      const A = [c * w, r * h], B = [A[0] + w, A[1]], D = [A[0], A[1] + h], E = [A[0] + w, A[1] + h], sg = contorno(c, r);
+      return `M${f(A[0])} ${f(A[1])}${lado(A, B, sg[0])}${lado(B, E, sg[1])}${lado(E, D, sg[2])}${lado(D, A, sg[3])}Z`;
     };
     const formas = Array.from({ length: n }, (_, i) => forma(i % cols, Math.floor(i / cols)));
-    // El tablero: gris claro, con la forma de cada hueco y, en los niveles 1 y 2, la tarjeta debajo, en clarito
+    // El tablero: gris claro, con la forma de cada hueco (menos con la ayuda 3) y, con la ayuda 1, la tarjeta debajo, en clarito
     const tablero = el("g", { transform: `translate(${f(bx)} ${f(by)})` }, svg);
     el("rect", { width: f(P), height: f(Q), fill: SOFT, stroke: "none" }, tablero);
-    if (L < 3) tarjeta(el("g", { opacity: .3 }, tablero));
-    formas.forEach(d => el("path", { d, fill: "none", stroke: GREY, "stroke-width": .6 }, tablero));
+    if (ayuda === 1) tarjeta(el("g", { opacity: .3 }, tablero));
+    if (ayuda < 3) formas.forEach(d => el("path", { d, fill: "none", stroke: GREY, "stroke-width": .6 }, tablero));
     el("rect", { width: f(P), height: f(Q), fill: "none", stroke: GREY, "stroke-width": .9 }, tablero);
-    // En el nivel 3, la tarjeta entera en pequeño: al lado del tablero (de pie) o debajo (tumbado)
-    if (L === 3) {
-      const e = .4, g = el("g", { transform: `translate(${f(tumbado ? bx + P * (1 - e) / 2 : (bx - P * e) / 2)} ${f(tumbado ? by + Q + 7 : by + 2)}) scale(${e})` }, svg);
+    // Sin el dibujo debajo, la tarjeta entera en pequeño, para mirarla
+    if (ayuda > 1) {
+      const g = el("g", { transform: `translate(${f(mx)} ${f(my)}) scale(${e})` }, svg);
       tarjeta(g, true); el("rect", { width: f(P), height: f(Q), fill: "none", stroke: INK, "stroke-width": 2 }, g);
     }
     // Las piezas. Cada una es un grupo que se mueve entero (g) con otro dentro (cuerpo), que es el que late o se sacude y tiene
     // el origen en el centro de la pieza. sitio: dónde encaja; casa: dónde espera en la bandeja; (x, y): dónde está ahora
     const pon = (t, x, y, suave) => { t.x = x; t.y = y; t.g.classList.toggle("suelta", !!suave); t.g.style.transform = `translate(${f(x)}px, ${f(y)}px)`; };
     let orden; do orden = ctx.baraja(formas.map((_, i) => i)); while (orden.some((j, i) => j === i)); // ninguna espera en el mismo sitio en que va
+    // El sitio j de la bandeja: por filas de tc, y la última fila, si no se llena, centrada
+    const espera = j => { const r = Math.floor(j / tc), hay = Math.min(tc, n - r * tc); return [tx + (tc - hay) * cw / 2 + (j % tc) * cw + cw / 2, ty + r * ch + ch / 2]; };
     const piezas = formas.map((d, i) => {
       const cx = (i % cols) * w + w / 2, cy = Math.floor(i / cols) * h + h / 2, j = orden[i], id = `pz-${nid()}`;
       const g = el("g", { class: "ficha" }, svg), cuerpo = el("g", { class: "pieza" }, g), fijo = el("g", { transform: `translate(${f(-cx)} ${f(-cy)})` }, cuerpo);
       el("path", { d }, el("clipPath", { id }, fijo));
       tarjeta(el("g", { "clip-path": `url(#${id})` }, fijo), true);
       const borde = el("path", { d, fill: "none", stroke: INK, "stroke-width": .9, "stroke-linejoin": "round", style: "transition:opacity .6s ease-out" }, fijo);
-      const t = { g, cuerpo, borde, j, sitio: [bx + cx, by + cy], casa: [tx + (j % cols) * cw + cw / 2, ty + Math.floor(j / cols) * ch + ch / 2], done: false };
+      const t = { g, cuerpo, borde, j, sitio: [bx + cx, by + cy], casa: espera(j), done: false };
       pon(t, t.casa[0], t.casa[1]);
       return t;
     });
     let drag = null, fin = false, hechas = 0;
     const libres = () => piezas.filter(t => !t.done), lado1 = Math.min(w, h);
     // La pieza de la bandeja que hay bajo el dedo (contando sus salientes); si hay dos, la más cercana
-    const bajo = p => { let m = null, d = 1e9; for (const t of libres()) if (Math.abs(p[0] - t.x) <= w / 2 + K && Math.abs(p[1] - t.y) <= h / 2 + K) { const e = dist(p, [t.x, t.y]); if (e < d) { d = e; m = t; } } return m; };
+    const bajo = p => { let mas = null, d = 1e9; for (const t of libres()) if (Math.abs(p[0] - t.x) <= w / 2 + K && Math.abs(p[1] - t.y) <= h / 2 + K) { const q = dist(p, [t.x, t.y]); if (q < d) { d = q; mas = t; } } return mas; };
     const encaja = t => {
       t.done = true; hechas++; pon(t, t.sitio[0], t.sitio[1], true);
       ctx.acierta(hechas, n);
@@ -94,7 +136,7 @@ Object.assign(TAREAS, {
         tarjeta(g, true); el("rect", { width: f(P), height: f(Q), fill: "none", stroke: INK, "stroke-width": .9 }, g);
         g.getBoundingClientRect(); g.style.opacity = 1;
       }, 350);
-      ctx.say(`¡${dicho(k)}!`); later(ctx.done, 1300);
+      ctx.say(`¡${ks.map(dicho).join(" y ")}!`); later(ctx.done, 1300);
     };
     ctx.on = {
       down: p => {

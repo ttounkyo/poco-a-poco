@@ -1,7 +1,7 @@
 // Guarda la app en el aparato para que abra sin conexión.
 // Cada versión se guarda entera en su propia caja y solo entonces sustituye a la anterior: nunca se mezclan archivos viejos y nuevos.
 // VERSION la escribe publicar-app.sh (es la huella de los archivos). Al cambiar, cambia este archivo y los aparatos descargan la versión nueva.
-const VERSION = "464441b9c3";
+const VERSION = "e7f36ae42a";
 const PREFIX = "poco-a-poco-", CACHE = PREFIX + VERSION;
 const FILES = ["./", "css/app.css", "img/icono-180.png", "img/icono-192.png", "img/icono-512.png", "js/arranque.js", "js/base/companero.js", "js/base/comun.js", "js/base/constantes.js", "js/base/estado.js", "js/base/palabras.js", "js/base/voz.js", "js/datos/clases.js", "js/datos/cosas.js", "js/datos/cuentos.js", "js/datos/escenas.js", "js/datos/figuras.js", "js/motor/poco-a-poco.js", "js/motor/trazos.js", "js/pantallas/guia.js", "js/pantallas/portada.js", "js/pantallas/tarea.js", "js/tareas/cuento.js", "js/tareas/escribir.js", "js/tareas/letras.js", "js/tareas/mirar.js", "js/tareas/numeros.js", "js/tareas/piezas.js", "js/tareas/puzle.js", "manifest.json"];
 

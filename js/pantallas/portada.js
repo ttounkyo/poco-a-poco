@@ -9,7 +9,7 @@ function home() {
   voz.stop();
   show(`<main class="juego inicio${fuera ? " descanso" : ""}">
     <header class="marca"><button class="yo" aria-label="Elegir compañero y color">${amigo()}</button><h1>${fuera ? "HASTA MAÑANA" : "POCO A POCO"}</h1></header>
-    <div class="libros${n > 6 ? " muchos" : ""}" style="--cp:${n <= 4 ? 2 : 3};--cl:${n <= 3 ? n : n <= 8 ? 4 : 5}">${clases.map(c => `<button class="libro${c === hoy ? " hoy" : ""}" data-c="${c.id}" aria-label="${c.name}">${sello(c)}<strong>${c.title}</strong><span class="par">${trozos(c).map(ids => star(lleno(c, ids))).join("")}</span></button>`).join("")}</div>
+    <div class="libros${n > 6 ? " muchos" : ""}${n > 10 ? " seis" : ""}" style="--cp:${n <= 4 ? 2 : 3};--cl:${n <= 3 ? n : n <= 8 ? 4 : n <= 10 ? 5 : 6}">${clases.map(c => `<button class="libro${c === hoy ? " hoy" : ""}" data-c="${c.id}" aria-label="${c.name}">${sello(c)}<strong>${c.title}</strong><span class="par">${trozos(c).map(ids => star(lleno(c, ids))).join("")}</span></button>`).join("")}</div>
     ${TUERCA}
   </main>`);
   pintaSellos();
@@ -46,7 +46,7 @@ function libro(c) {
   voz.stop();
   show(`<main class="juego inicio">
     <header class="portada"><button class="atras" aria-label="Volver a las clases">${FLECHA}</button>${sello(c)}<div><h1>${c.title}</h1></div></header>
-    <div class="ratos" style="--n:${ratos.length}">${ratos.map((ids, r) => `<button class="rato${r === hoy ? " hoy" : ""}" data-r="${r}" aria-label="Rato ${r + 1}"><svg class="num" viewBox="0 0 60 100"></svg><span class="par">${ids.map(i => star(hecha(c, i))).join("")}</span></button>`).join("")}</div>
+    <div class="ratos${ratos.length === 1 ? " unico" : ""}" style="--n:${ratos.length}">${ratos.map((ids, r) => `<button class="rato${r === hoy ? " hoy" : ""}" data-r="${r}" aria-label="Rato ${r + 1}"><svg class="num" viewBox="0 0 60 100"></svg><span class="par">${ids.map(i => star(hecha(c, i))).join("")}</span></button>`).join("")}</div>
     ${TUERCA}
   </main>`);
   pintaSellos();

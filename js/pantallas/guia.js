@@ -43,7 +43,7 @@ function guia(c) {
     <p class="nota">Es una orientación sacada de lo que hace en la app (qué tareas, a qué nivel y con cuántos tropiezos la última vez), no una evaluación. El detalle de cada tarea está abajo, en cada cuaderno.</p>
     <h2>Cómo se usa</h2>
     <ul>
-      <li><b>${CUADERNOS.length} clases por temas</b> (vocales, letras, números, cuentas, formas, planetas, transportes, animales, juegos y cuentos), cada una con sus actividades. Arriba eliges cuáles salen hoy. El punto verde marca por dónde seguir, pero puede abrir la que quiera de las que has dejado.</li>
+      <li><b>${CUADERNOS.length} clases por temas</b> (vocales, letras, números, cuentas, formas, planetas, transportes, animales, juegos, puzles y cuentos), cada una con sus actividades. Arriba eliges cuáles salen hoy. El punto verde marca por dónde seguir, pero puede abrir la que quiera de las que has dejado.</li>
       <li><b>Juega el tiempo que tú decidas:</b> ${st.tiempo ? `ahora, ${st.tiempo} minutos al día` : "ahora no hay límite"} (se cambia aquí abajo). Toca un rato y las tareas van saliendo una detrás de otra; al acabar un rato sigue solo con el siguiente. El tiempo solo cuenta mientras juega: si deja de tocar la pantalla 20 segundos, o durante «Ahora, los dos», el reloj se para. La raya de arriba es lo que le queda.</li>
       <li><b>Cuando se acaba el tiempo</b> no le corta: termina la tarea que tiene entre manos y entonces le dice que se acabó por hoy. Hasta mañana la portada descansa y no abre nada. Si quieres dejarle un poco más, se lo das aquí abajo.</li>
       <li><b>Ninguna tarea sale dos veces igual.</b> Cada vez que la abre cambian la figura, las palabras, los números, los dibujos y el sitio de las respuestas: no se la puede aprender de memoria.</li>

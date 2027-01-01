@@ -16,7 +16,10 @@ if (![0, 1, 2, 3].includes(st.nivel)) st.nivel = 0;
 if (!(st.v >= 3)) st.rato = 4;                                                                             // desde que hay tiempo de juego, las tareas van de cuatro en cuatro
 if (!(st.v >= 4) && st.avatar === "perro" && st.tema === "mar") { st.avatar = "leon"; st.tema = "bosque"; } // de entrada, el león en verde (si no había elegido otra cosa)
 if (!(st.v >= 5)) Object.keys(st.hechas).forEach(k => { if (k.startsWith("cuentos-")) delete st.hechas[k]; });                 // los cuentos se rehicieron: lo apuntado con los de antes no vale
-st.v = 5;
+// El puzle de «Puntos y laberintos» pasó a su propia clase: su apunte no vale para lo que venga después en ese sitio, y la clase
+// nueva sale en el menú del día solo si salía aquella (si la familia la había quitado, no le aparece otra por sorpresa)
+if (!(st.v >= 6)) { ["hechas", "ult"].forEach(q => { delete st[q]["juegos-8"]; }); if (esObjeto(st.fuera) && st.fuera.juegos) st.fuera.puzles = true; }
+st.v = 6;
 if (![2, 3, 4].includes(st.rato)) st.rato = 4;
 if (![0, 5, 10, 15, 20].includes(st.tiempo)) st.tiempo = 10;
 if (!esObjeto(st.uso)) st.uso = {};
